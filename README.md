@@ -295,6 +295,23 @@ Cada aula tem **um vídeo** e **um roteiro escrito em cinco níveis**. O caminho
 
 Todos os roteiros usam o banco `liga_sudoers`, que sobe pronto com o Docker.
 
+### 📋 As tabelas do banco
+
+| Tabela | Colunas | O que guarda |
+|---|---|---|
+| `pessoas` | `cpf`, `nome`, `dt_nast`, `sexo` | 11 pessoas; `dt_nast` é a data de nascimento e falta em algumas |
+| `salarios` | `cpf`, `depart`, `salario` | 9 salários, em 3 departamentos |
+| `notas` | `cpf`, `id`, `tentativa1`, `tentativa2` | 22 linhas de notas, algumas vazias |
+| `datas` | `id`, `data`, `horario`, `datahorario` | 3 datas |
+| `pares` e `impares` | `id` | os números pares e ímpares |
+| `pessoas2` | `cpf`, `nome`, `sexo` | vazia |
+| `a` e `b` | `a` / `b` | verdadeiro e falso; `b` está vazia |
+
+No `psql`, `\d` lista as tabelas e `\d pessoas` mostra as colunas de uma delas.
+
+> Nas aulas 6, 7 e 8 você cria uma tabela `clientes` para praticar. Ela não vem com
+> o banco, e cada roteiro recria a sua. Não há problema em repetir.
+
 ---
 
 ## 📺 Recursos complementares
@@ -322,6 +339,9 @@ Deixe seu like e comentário nos vídeos do YouTube, isso ajuda e incentiva noss
 
 Contribuições são bem-vindas!
 Abra uma *issue* ou envie um *pull request*.
+
+Mudou um bloco de SQL de uma aula? Rode `python3 tests/rodar_aulas.py`: ele executa
+os blocos num banco descartável e mostra os que falham.
 
 ---
 

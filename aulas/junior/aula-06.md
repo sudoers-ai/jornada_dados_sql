@@ -10,7 +10,7 @@ Esse é um dos comandos mais usados do subconjunto **DML (Data Manipulation Lang
 O comando `INSERT` adiciona novos registros em uma tabela.  
 Sua sintaxe geral é:
 
-```sql
+```text
 INSERT INTO nome_tabela (coluna1, coluna2, coluna3, ...)
 VALUES (valor1, valor2, valor3, ...);
 ```
@@ -24,9 +24,11 @@ VALUES (valor1, valor2, valor3, ...);
 
 ## 🚀 Exemplo prático
 
-Suponha que temos a tabela `clientes`:
+Crie a tabela `clientes`:
 
 ```sql
+DROP TABLE IF EXISTS clientes;
+
 CREATE TABLE clientes (
     id SERIAL PRIMARY KEY,
     nome VARCHAR(100),
@@ -34,6 +36,11 @@ CREATE TABLE clientes (
     idade INT
 );
 ```
+
+> A tabela `clientes` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a `clientes` de uma aula
+> anterior, então dá para refazer este roteiro quantas vezes quiser. Na primeira vez
+> o `psql` avisa `table "clientes" does not exist, skipping`: é normal.
 
 ### Inserindo um cliente:
 ```sql
@@ -74,7 +81,17 @@ VALUES (DEFAULT, 'Lucas Rocha', 'lucas@email.com', 35);
 
 ## 🎯 Inserindo a partir de SELECT
 
-É possível inserir dados de outra tabela, sem precisar escrever `VALUES` manualmente:
+É possível inserir dados de outra tabela, sem precisar escrever `VALUES` manualmente.
+
+Primeiro, crie a tabela de destino, com as mesmas colunas de `clientes`:
+
+```sql
+DROP TABLE IF EXISTS clientes_backup;
+
+CREATE TABLE clientes_backup (LIKE clientes);
+```
+
+Agora copie:
 
 ```sql
 INSERT INTO clientes_backup (id, nome, email, idade)
@@ -83,7 +100,8 @@ FROM clientes
 WHERE idade > 30;
 ```
 
-👉 Isso é útil para **migrar ou copiar dados**.
+👉 Isso é útil para **migrar ou copiar dados**. O `psql` responde `INSERT 0 3`: três
+clientes têm mais de 30 anos.
 
 ---
 

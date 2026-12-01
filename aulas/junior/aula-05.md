@@ -10,8 +10,8 @@ Tabelas usadas: `pessoas`, `salarios`, `notas`, `datas`
 ### 1) WHERE – filtrar linhas
 ```sql
 SELECT * FROM pessoas
-WHERE idade > 30;
--- Traz apenas pessoas com mais de 30 anos.
+WHERE dt_nast < '1990-01-01';
+-- Traz apenas pessoas nascidas antes de 1990.
 ````
 
 ---
@@ -30,14 +30,14 @@ WHERE nome LIKE 'A%';
 
 ```sql
 SELECT * FROM pessoas
-WHERE idade >= 18 AND nome LIKE 'J%';
--- Maiores de 18 cujo nome começa com 'J'.
+WHERE dt_nast >= '2000-01-01' AND nome LIKE 'J%';
+-- Nascidos de 2000 em diante cujo nome começa com 'J'.
 ```
 
 ```sql
 SELECT * FROM notas
-WHERE nota1 >= 7 OR nota2 >= 7;
--- Alguém teve média 7+ em alguma das provas.
+WHERE tentativa1 >= 7 OR tentativa2 >= 7;
+-- Quem tirou 7 ou mais em pelo menos uma das tentativas.
 ```
 
 ---
@@ -45,9 +45,10 @@ WHERE nota1 >= 7 OR nota2 >= 7;
 ### 4) ORDER BY – ordenar resultados
 
 ```sql
-SELECT nome, idade FROM pessoas
-ORDER BY idade DESC;
--- Ordena do mais velho para o mais jovem.
+SELECT nome, dt_nast FROM pessoas
+ORDER BY dt_nast DESC;
+-- Da data mais recente para a mais antiga: do mais jovem para o mais velho.
+-- No DESC, quem está sem data (NULL) aparece primeiro.
 ```
 
 ---
@@ -55,43 +56,43 @@ ORDER BY idade DESC;
 ### 5) Combinar WHERE + ORDER BY + LIMIT
 
 ```sql
-SELECT nome, salario FROM salarios
-WHERE salario > 3000
+SELECT cpf, salario FROM salarios
+WHERE salario > 1000
 ORDER BY salario ASC
-LIMIT 5;
--- As 5 pessoas com salários acima de 3000, do menor para o maior.
+LIMIT 3;
+-- Os 3 menores salários acima de 1000, do menor para o maior.
 ```
 
 ---
 
 ## Exercícios (múltipla escolha)
 
-### 1) Filtrar por idade
+### 1) Filtrar por data de nascimento
 
-Como trazer apenas pessoas com menos de 25 anos?
+Como trazer apenas pessoas nascidas depois de 1º de janeiro de 1990?
 
 A)
 
 ```sql
-SELECT * FROM pessoas WHERE idade < 25;
+SELECT * FROM pessoas WHERE dt_nast > '1990-01-01';
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas HAVING idade < 25;
+SELECT * FROM pessoas HAVING dt_nast > '1990-01-01';
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas FILTER idade < 25;
+SELECT * FROM pessoas FILTER dt_nast > '1990-01-01';
 ```
 
 D)
 
 ```sql
-SELECT idade FROM pessoas WHERE idade = 25;
+SELECT dt_nast FROM pessoas WHERE dt_nast = '1990-01-01';
 ```
 
 ✅ **Resposta:** A
@@ -123,7 +124,7 @@ SELECT * FROM pessoas WHERE nome = '%o';
 D)
 
 ```sql
-SELECT * FROM pessoas WHERE nome ~ 'o$';
+SELECT * FROM pessoas WHERE nome ~ '^o';
 ```
 
 ✅ **Resposta:** A
@@ -132,30 +133,30 @@ SELECT * FROM pessoas WHERE nome ~ 'o$';
 
 ### 3) AND vs OR
 
-Quais pessoas com idade ≤ 20 ou nome começando com "M"?
+Quais pessoas nasceram de 2000 em diante **ou** têm o nome começando com "E"?
 
 A)
 
 ```sql
-SELECT * FROM pessoas WHERE idade <= 20 OR nome LIKE 'M%';
+SELECT * FROM pessoas WHERE dt_nast >= '2000-01-01' OR nome LIKE 'E%';
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas WHERE idade <= 20 AND nome LIKE 'M%';
+SELECT * FROM pessoas WHERE dt_nast >= '2000-01-01' AND nome LIKE 'E%';
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas WHERE NOT idade > 20;
+SELECT * FROM pessoas WHERE NOT dt_nast < '2000-01-01';
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas WHERE nome LIKE 'M%' AND idade > 20;
+SELECT * FROM pessoas WHERE nome LIKE 'E%' AND dt_nast < '2000-01-01';
 ```
 
 ✅ **Resposta:** A
@@ -164,30 +165,30 @@ SELECT * FROM pessoas WHERE nome LIKE 'M%' AND idade > 20;
 
 ### 4) Ordenação crescente
 
-Como ordenar pessoas do mais jovem para o mais velho?
+Como ordenar pessoas da data de nascimento mais antiga para a mais recente?
 
 A)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade ASC;
+SELECT nome, dt_nast FROM pessoas ORDER BY dt_nast ASC;
 ```
 
 B)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade DESC;
+SELECT nome, dt_nast FROM pessoas ORDER BY dt_nast DESC;
 ```
 
 C)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade;
+SELECT nome, dt_nast FROM pessoas ORDER BY dt_nast;
 ```
 
 D)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY ABS(idade);
+SELECT nome, dt_nast FROM pessoas ORDER BY ABS(dt_nast);
 ```
 
 ✅ **Resposta:** A e C (ASC é padrão)
@@ -196,13 +197,13 @@ SELECT nome, idade FROM pessoas ORDER BY ABS(idade);
 
 ### 5) Filtrar salários e limitar
 
-Mostrar os **3 salários mais altos** dentre os que são maiores que 5000:
+Mostrar os **3 salários mais altos** dentre os que são maiores que 1000:
 
 A)
 
 ```sql
-SELECT nome, salario FROM salarios
-WHERE salario > 5000
+SELECT cpf, salario FROM salarios
+WHERE salario > 1000
 ORDER BY salario DESC
 LIMIT 3;
 ```
@@ -210,8 +211,8 @@ LIMIT 3;
 B)
 
 ```sql
-SELECT nome, salario FROM salarios
-WHERE salario > 5000
+SELECT cpf, salario FROM salarios
+WHERE salario > 1000
 ORDER BY salario ASC
 LIMIT 3;
 ```
@@ -219,15 +220,15 @@ LIMIT 3;
 C)
 
 ```sql
-SELECT * FROM salarios LIMIT 3 WHERE salario > 5000 ORDER BY salario DESC;
+SELECT * FROM salarios LIMIT 3 WHERE salario > 1000 ORDER BY salario DESC;
 ```
 
 D)
 
 ```sql
-SELECT nome, salario FROM salarios
+SELECT cpf, salario FROM salarios
 ORDER BY salario DESC
-WHERE salario > 5000
+WHERE salario > 1000
 LIMIT 3;
 ```
 
