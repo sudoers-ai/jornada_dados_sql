@@ -186,7 +186,7 @@ Perfis de profissionais e suas responsabilidades no dia a dia dos processos most
 ---
 
 ## 🎯 Objetivo
-Em **2 passos**, você terá o banco **PostgreSQL** rodando localmente com tabelas e dados de exemplo prontos para praticar.  
+Em poucos passos, você terá o banco **PostgreSQL** rodando localmente com tabelas e dados de exemplo prontos para praticar.  
 👉 Não é necessário instalar PostgreSQL diretamente nem configurar manualmente.
 
 ---
@@ -194,6 +194,7 @@ Em **2 passos**, você terá o banco **PostgreSQL** rodando localmente com tabel
 ## 📦 Pré-requisitos
 - [Docker Desktop](https://www.docker.com/products/docker-desktop) (Windows/Mac) ou Docker Engine (Linux)  
 - Docker Compose (já incluso no Docker Desktop)  
+- `make` e `git` (no Windows, siga [Preparando o Windows](./docs/windows.md) e use sempre o terminal do **Ubuntu**)  
 - ~2 GB livres em disco  
 
 ---
@@ -206,16 +207,29 @@ Em **2 passos**, você terá o banco **PostgreSQL** rodando localmente com tabel
 git clone https://github.com/sudoers-ai/jornada_dados_sql
 cd jornada_dados_sql
 
-# 2. Configure variáveis de ambiente (usuário/senha/banco)
-cp .env.example .env
+# 2. Confira o Docker, a porta e a memória
+make verificar
 
-# 3. Suba o container (executa o DDL automaticamente na 1ª vez)
-docker compose up -d --build
+# 3. Suba o banco (na 1ª vez ele cria as tabelas e os dados)
+make subir
 
-# 4. Pare o container quando não quiser mais usar
-docker compose stop
-````
+# 4. Confira se está tudo certo
+make conferir e=0
 
+# 5. Pare o container quando não quiser mais usar (os dados ficam guardados)
+make derruba
+```
+
+Sem `make`? Veja o comando equivalente de cada um em [Comandos](./docs/comandos.md).
+
+| Documento | Para quê |
+|---|---|
+| [Checklist](./docs/checklist.md) | o que fazer antes, durante e depois de cada aula |
+| [FAQ](./docs/faq.md) | erros comuns e soluções |
+| [Comandos](./docs/comandos.md) | todos os atalhos e os comandos por trás deles |
+| [Preparando o Windows](./docs/windows.md) | WSL2, Docker Desktop e `make` |
+
+<a id="ja-usava"></a>
 ### 🔁 Já usava este repositório?
 
 A versão do PostgreSQL agora é fixa (16). Antes o repositório pegava sempre a
@@ -224,10 +238,13 @@ mais nova, e as versões 18 em diante não sobem com a configuração deste banc
 **Nunca subiu o banco, ou ele parou de subir com `in 18+, these Docker images`?**
 Não precisa fazer nada além do passo 3 acima.
 
+**Já tinha o banco no ar?** O `make subir` recria o container com a configuração nova e
+**mantém os seus dados**.
+
 **Depois de atualizar, o container não sobe?** Veja o motivo:
 
 ```bash
-docker logs postgres_liga_sudoers_sql
+make logs
 ```
 
 Se aparecer algo como:
@@ -242,23 +259,100 @@ guardados.** Escreva essa versão no arquivo `.env` e suba de novo:
 
 ```bash
 printf '\nVERSAO_POSTGRES=17\n' >> .env
-docker compose up -d
+make subir
 ```
 
-> Prefere recomeçar com o banco novo? `docker compose down -v` **apaga o banco**
-> e tudo que você criou nele; o `docker compose up -d` seguinte cria outro, com
-> as tabelas do curso.
+> Prefere recomeçar com o banco novo? `make limpar` **apaga o banco** e tudo que você
+> criou nele; o `make subir` seguinte cria outro, com as tabelas do curso.
 
 ---
 
 ## 🛠️ Acessar PostgreSQL
 
 ```bash
-docker exec -it postgres_liga_sudoers_sql bash 
-psql -U sudoers -d liga_sudoers -h postgres_liga_sudoers
+make psql
 ```
 
-🔑 **Senha:** `password`
+O prompt muda para `liga_sudoers=#`. Para sair, `\q`.
+
+🔑 Para outro programa (DBeaver, pgAdmin...): servidor `localhost`, porta `5434`, banco
+`liga_sudoers`, usuário `sudoers`, senha `password`.
+
+---
+
+## 🧭 Onde eu parei? Fiz certo?
+
+Três comandos acompanham você pelo curso. Rode no terminal, **fora** do `psql`:
+
+```bash
+make status                  # onde eu parei?  o banco, as aulas feitas e a próxima
+make conferir e=6 n=junior   # fiz certo?      uma aula (aqui, a 6 do Júnior), item por item
+make feito e=6 n=junior      # terminei        marca a aula
+```
+
+`e` é a aula (1 a 8) e `n`, o nível: `junior`, `pleno`, `senior`, `especialista` ou
+`sudoers`. Sem o `n`, vale o Júnior.
+
+### `make status` — onde eu parei?
+
+É o comando do começo de cada sessão. Este é o de quem marcou as três primeiras aulas:
+
+```text
+banco    ● pronto
+tabelas  ✅ as 9 tabelas do curso estão como vieram
+
+aulas feitas      1  2  3  4  5  6  7  8
+  Júnior        ✅ ✅ ✅ ⬜ ⬜ ⬜ ⬜ ⬜
+  Pleno         ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜
+  Sênior        ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜
+  Especialista  ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜
+  Sudoers       ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜
+
+➡️  próxima: aula 4, Júnior: aulas/junior/aula-04.md
+    terminou a aula? make feito e=4 n=junior
+```
+
+As marcas são suas: as aulas 1 a 5 são consultas e não deixam rastro no banco, então quem
+sabe que terminou é você. Marcou sem querer? `make desmarcar e=3 n=junior`.
+
+### `make conferir` — fiz certo?
+
+É o comando do fim de cada aula. Ele só **lê** o banco. Este é o de quem parou no meio da
+aula 6 do Júnior:
+
+```text
+Aula 6, Júnior  aulas/junior/aula-06.md
+
+✅ clientes tem Maria Silva
+✅ clientes tem João, Ana e Pedro
+❌ clientes tem Lucas Rocha, com id automático (roteiro, "Inserindo em todas as colunas")
+❌ clientes_backup tem só quem passa de 30 anos (roteiro, "Inserindo a partir de SELECT")
+
+2 item(ns) para resolver. Siga o que está entre parênteses e confira de novo.
+Já fez outra aula depois desta? As aulas 6 a 8 recriam as mesmas tabelas: veja docs/faq.md
+
+make: *** [Makefile:50: conferir] Error 1
+```
+
+| Sinal | O que quer dizer |
+|---|---|
+| ✅ | está no banco como a aula pede |
+| ❌ | falta; entre parênteses, o título do roteiro que resolve |
+| ⚠️ | lembrete, para você conferir com os próprios olhos |
+
+> `make: *** Error 1` no fim **não é defeito**: é o jeito de o `make` dizer que há ❌.
+
+Nas aulas 1 a 5, ele confere se as tabelas que a aula usa estão como vieram (e, em algumas,
+as que o roteiro cria): se alguma
+mudou, os seus resultados não vão bater com os do roteiro. Nas aulas 6 a 8, confere o que
+os seus comandos fizeram. Rode **antes** de ir para outra aula, porque as aulas 6 a 8
+recriam as mesmas tabelas.
+
+### Voltando na aula seguinte
+
+1. `make subir`
+2. `make status`: a linha ➡️ diz a próxima aula e o roteiro.
+3. Abra o roteiro e, em outro terminal, `make psql`.
 
 ---
 
@@ -271,6 +365,7 @@ Cada aula tem **um vídeo** e **um roteiro escrito em cinco níveis**. O caminho
 2. Assista ao vídeo da aula.
 3. Abra o roteiro do **seu nível** e rode os comandos no `psql`, um por um.
 4. Se o roteiro tiver exercícios no fim, responda antes de passar para a próxima aula.
+5. Confira (`make conferir e=N n=NIVEL`) e marque (`make feito e=N n=NIVEL`).
 
 | Nível | Para quem | O foco |
 |---|---|---|
@@ -340,8 +435,9 @@ Deixe seu like e comentário nos vídeos do YouTube, isso ajuda e incentiva noss
 Contribuições são bem-vindas!
 Abra uma *issue* ou envie um *pull request*.
 
-Mudou um bloco de SQL de uma aula? Rode `python3 tests/rodar_aulas.py`: ele executa
-os blocos num banco descartável e mostra os que falham.
+Mudou um bloco de SQL de uma aula? Rode `python3 tests/rodar_aulas.py` (executa os blocos
+num banco descartável) e `python3 tests/conferir_aulas.py` (testa o `make conferir` e o
+`make status` em todas as aulas).
 
 ---
 

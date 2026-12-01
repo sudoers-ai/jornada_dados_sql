@@ -240,3 +240,34 @@ D) `CREATE INDEX IF NOT EXISTS idx_pessoas_nome_upper ON pessoas (UPPER(cpf));`
 * Como Guardião, sua missão é não só trazer resultados, mas trazer com **eficiência máxima**.
 
 ---
+
+## ✔️ Confira a aula 5
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=5 n=sudoers
+```
+
+```text
+Aula 5, Sudoers  aulas/sudoers/aula-05.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ o índice em pessoas(dt_nast) existe
+✅ o índice composto em salarios existe
+✅ o índice funcional em LOWER(nome) existe
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=5 n=sudoers
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=5 n=sudoers
+make status
+```

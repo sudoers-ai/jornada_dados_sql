@@ -240,3 +240,32 @@ SELECT id FROM notas HAVING (tentativa1 + tentativa2) / 2.0 >= 8;
 * Sempre use **CTEs** para organizar expressões complexas.
 
 ---
+
+## ✔️ Confira a aula 4
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=4 n=senior
+```
+
+```text
+Aula 4, Sênior  aulas/senior/aula-04.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ notas: 22 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=4 n=senior
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=4 n=senior
+make status
+```

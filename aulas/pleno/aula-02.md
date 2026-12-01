@@ -198,3 +198,32 @@ D) É o mesmo que FULL JOIN.
 * Com múltiplas tabelas, sempre use **alias** para evitar ambiguidades.
 
 ---
+
+## ✔️ Confira a aula 2
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=2 n=pleno
+```
+
+```text
+Aula 2, Pleno  aulas/pleno/aula-02.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ notas: 22 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=2 n=pleno
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=2 n=pleno
+make status
+```

@@ -79,10 +79,15 @@ CSV HEADER;
 ---
 
 ### 3. Inserindo via ferramenta externa (psql)
-Outra forma é usar `\copy` no cliente `psql`, que lê o arquivo do lado do cliente e envia ao servidor. O comando vai inteiro numa linha só; a primeira linha cria o arquivo de exemplo, a segunda importa:
+Outra forma é usar `\copy` no cliente `psql`, que lê o arquivo do lado do cliente e envia ao servidor. O comando vai inteiro numa linha só, e um de cada vez. O primeiro cria o arquivo de exemplo:
 
 ```sql
 \copy (SELECT 'Elisa Prado' AS nome, 'elisa@email.com' AS email, 45 AS idade) TO '/tmp/mais_clientes.csv' DELIMITER ',' CSV HEADER
+```
+
+O segundo importa:
+
+```sql
 \copy clientes (nome, email, idade) FROM '/tmp/mais_clientes.csv' DELIMITER ',' CSV HEADER
 ```
 
@@ -181,3 +186,36 @@ ON CONFLICT (email) DO NOTHING;
 📺 **Vídeo complementar:**  
 [Aula 06 – Inserindo dados no SQL](https://www.youtube.com/watch?v=Hj2rkoiW8WY&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=9)
 
+---
+
+## ✔️ Confira a aula 6
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=6 n=senior
+```
+
+```text
+Aula 6, Sênior  aulas/senior/aula-06.md
+
+✅ clientes tem os três do INSERT em lote
+✅ o COPY trouxe Bruno e Daniela
+✅ a importação pelo psql trouxe Elisa
+✅ a transação gravou os dois pedidos
+✅ o INSERT com RETURNING gravou mais um cliente
+✅ o lote trouxe Igor e Lia, sem duplicar Carla
+
+Tudo certo. Marque a aula: make feito e=6 n=senior
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=6 n=senior
+make status
+```

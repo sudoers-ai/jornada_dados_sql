@@ -228,3 +228,31 @@ SELECT nome & dt_nast & ' anos' FROM pessoas;
 * A concatenação (`||`) junto com `CASE` é poderosa para criar relatórios textuais.
 
 ---
+
+## ✔️ Confira a aula 4
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=4 n=pleno
+```
+
+```text
+Aula 4, Pleno  aulas/pleno/aula-04.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=4 n=pleno
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=4 n=pleno
+make status
+```

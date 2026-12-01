@@ -271,3 +271,31 @@ ORDER BY idade % 3;
 * `CASE no ORDER BY` dá flexibilidade para ordenar por categorias personalizadas.
 
 ---
+
+## ✔️ Confira a aula 5
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=5 n=senior
+```
+
+```text
+Aula 5, Sênior  aulas/senior/aula-05.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=5 n=senior
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=5 n=senior
+make status
+```

@@ -249,3 +249,33 @@ D) O PostgreSQL não permite ORDER BY em UNION.
 * Pense como Guardião: seu papel é **otimizar e proteger a base contra consultas lentas**.
 
 ---
+
+## ✔️ Confira a aula 3
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=3 n=sudoers
+```
+
+```text
+Aula 3, Sudoers  aulas/sudoers/aula-03.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ pessoas_filial tem as 4 pessoas
+✅ salarios_filial tem o salário alterado
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=3 n=sudoers
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=3 n=sudoers
+make status
+```

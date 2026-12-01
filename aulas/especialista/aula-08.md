@@ -143,3 +143,35 @@ WHERE id IN (SELECT id FROM pedidos_antigos);
 
 📺 **Vídeo complementar:**  
 [Aula 08 – Removendo dados no SQL](https://www.youtube.com/watch?v=qQ4PyIbYOnk&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=11) 
+
+---
+
+## ✔️ Confira a aula 8
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=8 n=especialista
+```
+
+```text
+Aula 8, Especialista  aulas/especialista/aula-08.md
+
+✅ a transação removeu o cliente 1 e os pedidos dele
+✅ os logs anteriores a 2024 saíram
+✅ staging_clientes foi esvaziada pelo TRUNCATE
+✅ o pedido 3 foi removido pela CTE
+
+Tudo certo. Marque a aula: make feito e=8 n=especialista
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=8 n=especialista
+make status
+```

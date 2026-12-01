@@ -332,3 +332,34 @@ SELECT DISTINCT cpf FROM pessoas, cadastro_rh;
 * `EXCEPT` e `INTERSECT` podem ser usados em múltiplas colunas.
 * Combine `CTEs` + operadores de conjunto para organizar consultas complexas.
 * Conjuntos são ótimos para **auditoria, reconciliação e consistência de dados**.
+
+---
+
+## ✔️ Confira a aula 3
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=3 n=especialista
+```
+
+```text
+Aula 3, Especialista  aulas/especialista/aula-03.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ cadastro_rh tem as 5 pessoas
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=3 n=especialista
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=3 n=especialista
+make status
+```
