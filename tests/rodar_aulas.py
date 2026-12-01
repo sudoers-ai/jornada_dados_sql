@@ -100,6 +100,13 @@ def ler(caminho):
     return blocos, respostas
 
 
+def sem_ponto_e_virgula(sql):
+    """Verdadeiro se o bloco nao termina com ; (o psql ficaria esperando o resto)."""
+    linhas = [re.sub(r"\s*--.*$", "", l).strip() for l in sql.split("\n")]
+    linhas = [l for l in linhas if l]
+    return bool(linhas) and not linhas[-1].endswith((";", "\\.")) and not linhas[-1].startswith("\\")
+
+
 def executar(banco, itens):
     """Cola os itens numa sessao unica; devolve lista de (erros, saida)."""
     roteiro = []
@@ -122,6 +129,8 @@ def executar(banco, itens):
             continue
         e = [re.sub(r"^psql:<stdin>:\d+: ", "", x) for x in erro[str(n)].splitlines()
              if re.search(r"\b(ERROR|FATAL)\b|invalid command|unterminated", x)]
+        if sem_ponto_e_virgula(itens[n]["sql"]):
+            e.insert(0, "o bloco nao termina com ;")
         res.append((e, saida.get(str(n), "")))
     return res
 
