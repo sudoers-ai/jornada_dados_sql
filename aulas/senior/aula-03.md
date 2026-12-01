@@ -1,4 +1,4 @@
-👉 Aqui o foco é sair dos exemplos “didáticos puros” e usar **cenários mais práticos** com `UNION`, `INTERSECT` e `EXCEPT`:
+👉 Nesta aula, **cenários mais práticos** com `UNION`, `INTERSECT` e `EXCEPT`:
 
 * Uso em **subqueries**
 * Uso em **CTEs (WITH)**
@@ -11,24 +11,25 @@
 # Aula 3 – SQL Avançado (Operadores de Conjuntos em Cenários Reais)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
+Tabelas: `pessoas`, `notas`, `salarios`
 
 ---
 
 ## 🔧 Comandos mostrados (comentados)
 
 ### 1) UNION em subquery
-Comparar nomes em subconsulta.
+Juntar CPFs em subconsulta.
 
 ```sql
-SELECT nome
+SELECT cpf
 FROM (
-  SELECT nome FROM pessoas
+  SELECT cpf FROM pessoas
   UNION
-  SELECT nome FROM pessoas2
+  SELECT cpf FROM notas
 ) todos
-ORDER BY nome;
--- Cria uma tabela derivada com todos os nomes únicos.
+ORDER BY cpf;
+-- Cria uma tabela derivada com todos os CPFs únicos.
+-- A linha vazia no fim é o NULL: algumas notas estão sem CPF.
 ````
 
 ---
@@ -39,9 +40,9 @@ Usando CTE para organizar lógica.
 
 ```sql
 WITH comuns AS (
-  SELECT nome FROM pessoas
+  SELECT cpf FROM pessoas
   INTERSECT
-  SELECT nome FROM pessoas2
+  SELECT cpf FROM notas
 )
 SELECT * FROM comuns;
 -- Lista quem aparece nas duas tabelas.
@@ -51,13 +52,13 @@ SELECT * FROM comuns;
 
 ### 3) EXCEPT em auditoria
 
-Encontrar salários sem pessoa cadastrada.
+Encontrar notas sem pessoa cadastrada.
 
 ```sql
-SELECT id FROM salarios
+SELECT cpf FROM notas
 EXCEPT
-SELECT id FROM pessoas;
--- IDs de salários órfãos.
+SELECT cpf FROM pessoas;
+-- CPFs de notas órfãs: um CPF que não existe em pessoas e as notas sem CPF (NULL).
 ```
 
 ---
@@ -65,16 +66,16 @@ SELECT id FROM pessoas;
 ### 4) UNION vs UNION ALL em performance
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 UNION ALL
-SELECT id FROM pessoas2;
+SELECT cpf FROM notas;
 -- Mais rápido, mantém duplicados.
 ```
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 UNION
-SELECT id FROM pessoas2;
+SELECT cpf FROM notas;
 -- Mais lento, elimina duplicados.
 ```
 
@@ -84,17 +85,17 @@ SELECT id FROM pessoas2;
 
 ```sql
 WITH ativos AS (
-  SELECT id FROM pessoas
+  SELECT cpf FROM pessoas
   UNION
-  SELECT id FROM pessoas2
+  SELECT cpf FROM notas
 ),
 sem_salario AS (
-  SELECT id FROM ativos
+  SELECT cpf FROM ativos
   EXCEPT
-  SELECT id FROM salarios
+  SELECT cpf FROM salarios
 )
 SELECT * FROM sem_salario;
--- Pessoas ativas (pessoas+pessoas2) que não possuem salário.
+-- CPFs ativos (pessoas+notas) que não possuem salário.
 ```
 
 ---
@@ -103,21 +104,21 @@ SELECT * FROM sem_salario;
 
 ### 1) Subquery com UNION
 
-Qual consulta cria corretamente uma tabela derivada com nomes únicos de `pessoas` e `pessoas2`?
+Qual consulta lista os CPFs únicos de `pessoas` e `notas`?
 
 A)
 
 ```sql
-SELECT nome
-FROM (SELECT nome FROM pessoas UNION SELECT nome FROM pessoas2) t;
+SELECT cpf
+FROM (SELECT cpf FROM pessoas UNION SELECT cpf FROM notas) t;
 ```
 
 B)
 
 ```sql
-SELECT nome FROM pessoas
+SELECT cpf FROM pessoas
 UNION
-SELECT nome FROM pessoas2;
+SELECT cpf FROM notas;
 ```
 
 C) Ambas A e B funcionam.
@@ -129,15 +130,15 @@ D) Nenhuma das duas.
 
 ### 2) INTERSECT em CTE
 
-Qual consulta retorna corretamente nomes em comum?
+Qual consulta retorna corretamente os CPFs em comum entre `pessoas` e `notas`?
 
 A)
 
 ```sql
 WITH comuns AS (
-  SELECT nome FROM pessoas
+  SELECT cpf FROM pessoas
   INTERSECT
-  SELECT nome FROM pessoas2
+  SELECT cpf FROM notas
 )
 SELECT * FROM comuns;
 ```
@@ -146,9 +147,9 @@ B)
 
 ```sql
 WITH comuns AS (
-  SELECT nome FROM pessoas
+  SELECT cpf FROM pessoas
   UNION
-  SELECT nome FROM pessoas2
+  SELECT cpf FROM notas
 )
 SELECT * FROM comuns;
 ```
@@ -156,13 +157,13 @@ SELECT * FROM comuns;
 C)
 
 ```sql
-SELECT * FROM pessoas NATURAL JOIN pessoas2;
+SELECT * FROM pessoas NATURAL JOIN notas;
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas FULL JOIN pessoas2;
+SELECT * FROM pessoas FULL JOIN notas;
 ```
 
 ✅ **Resposta:** A
@@ -171,41 +172,41 @@ SELECT * FROM pessoas FULL JOIN pessoas2;
 
 ### 3) Auditoria com EXCEPT
 
-Queremos IDs que estão em `salarios` mas não em `pessoas`. Qual consulta é correta?
+Queremos CPFs que estão em `notas` mas não em `pessoas`. Qual consulta é correta?
 
 A)
 
 ```sql
-SELECT id FROM salarios
+SELECT cpf FROM notas
 EXCEPT
-SELECT id FROM pessoas;
+SELECT cpf FROM pessoas;
 ```
 
 B)
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 EXCEPT
-SELECT id FROM salarios;
+SELECT cpf FROM notas;
 ```
 
 C)
 
 ```sql
-SELECT id FROM salarios
+SELECT cpf FROM notas
 INTERSECT
-SELECT id FROM pessoas;
+SELECT cpf FROM pessoas;
 ```
 
 D)
 
 ```sql
-SELECT id FROM salarios
-WHERE id NOT IN (SELECT id FROM pessoas);
+SELECT cpf FROM notas
+WHERE cpf NOT IN (SELECT cpf FROM pessoas);
 ```
 
 ✅ **Resposta:** A
-(D também é válida, mas o exercício pede uso do EXCEPT.)
+(D não é equivalente: repete o CPF a cada nota e deixa de fora as notas sem CPF.)
 
 ---
 
@@ -213,8 +214,8 @@ WHERE id NOT IN (SELECT id FROM pessoas);
 
 Qual é mais rápido em tabelas grandes?
 
-A) `UNION` porque elimina duplicados.
-B) `UNION ALL` porque não precisa eliminar duplicados.
+A) O `UNION`, porque elimina duplicados.
+B) O `UNION ALL`, porque não precisa eliminar duplicados.
 C) Ambos têm a mesma performance.
 D) Depende da ordem dos SELECTs.
 
@@ -224,20 +225,20 @@ D) Depende da ordem dos SELECTs.
 
 ### 5) Combinação avançada
 
-Qual consulta lista pessoas (pessoas+pessoas2) que não têm salário?
+Qual consulta lista os CPFs (pessoas+notas) que não têm salário?
 
 A)
 
 ```sql
 WITH ativos AS (
-  SELECT id FROM pessoas
+  SELECT cpf FROM pessoas
   UNION
-  SELECT id FROM pessoas2
+  SELECT cpf FROM notas
 ),
 sem_salario AS (
-  SELECT id FROM ativos
+  SELECT cpf FROM ativos
   EXCEPT
-  SELECT id FROM salarios
+  SELECT cpf FROM salarios
 )
 SELECT * FROM sem_salario;
 ```
@@ -245,24 +246,24 @@ SELECT * FROM sem_salario;
 B)
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 EXCEPT
-SELECT id FROM salarios;
+SELECT cpf FROM salarios;
 ```
 
 C)
 
 ```sql
-SELECT id FROM pessoas2
+SELECT cpf FROM notas
 EXCEPT
-SELECT id FROM salarios;
+SELECT cpf FROM salarios;
 ```
 
 D)
 
 ```sql
-SELECT id FROM pessoas, pessoas2
-WHERE id NOT IN (SELECT id FROM salarios);
+SELECT cpf FROM pessoas, notas
+WHERE cpf NOT IN (SELECT cpf FROM salarios);
 ```
 
 ✅ **Resposta:** A

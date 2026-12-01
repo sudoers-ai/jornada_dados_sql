@@ -1,6 +1,4 @@
-Vamos agora para a **Aula 5 – Nível Avançado**, ainda no tema **WHERE e ORDER BY**.
-
-👉 O foco aqui é explorar recursos mais poderosos:
+👉 O que você vai ver nesta aula:
 
 * Subqueries no `WHERE`
 * `EXISTS` e `NOT EXISTS`
@@ -13,7 +11,7 @@ Vamos agora para a **Aula 5 – Nível Avançado**, ainda no tema **WHERE e ORDE
 # Aula 5 – SQL Avançado (WHERE e ORDER BY Avançados)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`
+Tabelas: `pessoas`, `salarios`
 
 ---
 
@@ -21,7 +19,7 @@ Tabelas: `pessoas`, `salarios`, `notas`
 
 ### 1) Subquery no WHERE
 ```sql
-SELECT nome, salario
+SELECT cpf, salario
 FROM salarios
 WHERE salario > (SELECT AVG(salario) FROM salarios);
 -- Mostra salários acima da média.
@@ -35,7 +33,7 @@ WHERE salario > (SELECT AVG(salario) FROM salarios);
 SELECT p.nome
 FROM pessoas p
 WHERE EXISTS (
-  SELECT 1 FROM salarios s WHERE s.id = p.id
+  SELECT 1 FROM salarios s WHERE s.cpf = p.cpf
 );
 -- Pessoas que possuem salário.
 ```
@@ -44,7 +42,7 @@ WHERE EXISTS (
 SELECT p.nome
 FROM pessoas p
 WHERE NOT EXISTS (
-  SELECT 1 FROM salarios s WHERE s.id = p.id
+  SELECT 1 FROM salarios s WHERE s.cpf = p.cpf
 );
 -- Pessoas sem salário.
 ```
@@ -55,14 +53,14 @@ WHERE NOT EXISTS (
 
 ```sql
 SELECT * FROM salarios
-WHERE salario > ALL(SELECT salario FROM salarios WHERE id < 5);
--- Salários maiores que todos os salários de id < 5.
+WHERE salario > ALL(SELECT salario FROM salarios WHERE depart = 'Loja');
+-- Salários maiores que todos os salários da Loja.
 ```
 
 ```sql
 SELECT * FROM salarios
-WHERE salario > ANY(SELECT salario FROM salarios WHERE id < 5);
--- Salários maiores que pelo menos um salário do grupo id < 5.
+WHERE salario > ANY(SELECT salario FROM salarios WHERE depart = 'Loja');
+-- Salários maiores que pelo menos um salário da Loja.
 ```
 
 ---
@@ -70,17 +68,17 @@ WHERE salario > ANY(SELECT salario FROM salarios WHERE id < 5);
 ### 4) Ordenação com NULLS FIRST / NULLS LAST
 
 ```sql
-SELECT nome, endereco
-FROM pessoas2
-ORDER BY endereco NULLS LAST;
--- Coloca NULLs no final.
+SELECT nome, dt_nast
+FROM pessoas
+ORDER BY dt_nast DESC NULLS LAST;
+-- Coloca NULLs no final (sem isso, o DESC os põe no início).
 ```
 
 ```sql
-SELECT nome, endereco
-FROM pessoas2
-ORDER BY endereco NULLS FIRST;
--- Coloca NULLs no início.
+SELECT nome, dt_nast
+FROM pessoas
+ORDER BY dt_nast ASC NULLS FIRST;
+-- Coloca NULLs no início (sem isso, o ASC os põe no final).
 ```
 
 ---
@@ -89,14 +87,16 @@ ORDER BY endereco NULLS FIRST;
 
 ```sql
 SELECT nome, idade
-FROM pessoas
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p
 ORDER BY 
   CASE 
+    WHEN idade IS NULL THEN 4
     WHEN idade < 18 THEN 1
     WHEN idade BETWEEN 18 AND 59 THEN 2
     ELSE 3
   END;
--- Ordena por categorias de idade (Menor → Adulto → Sênior).
+-- Ordena por categorias de idade (Menor → Adulto → Sênior). Sem data, vai para o fim.
+-- A tabela guarda a data de nascimento; a subquery calcula a idade de hoje.
 ```
 
 ---
@@ -147,7 +147,7 @@ A)
 
 ```sql
 SELECT p.nome FROM pessoas p
-WHERE NOT EXISTS (SELECT 1 FROM salarios s WHERE s.id = p.id);
+WHERE NOT EXISTS (SELECT 1 FROM salarios s WHERE s.cpf = p.cpf);
 ```
 
 B)
@@ -165,7 +165,7 @@ SELECT * FROM pessoas INTERSECT salarios;
 D)
 
 ```sql
-SELECT p.nome FROM pessoas p WHERE p.id <> salarios.id;
+SELECT p.nome FROM pessoas p WHERE p.cpf <> salarios.cpf;
 ```
 
 ✅ **Resposta:** A
@@ -176,7 +176,7 @@ SELECT p.nome FROM pessoas p WHERE p.id <> salarios.id;
 
 O que significa `salario > ALL(...)`?
 
-A) Salário maior que **qualquer um** da subquery.
+A) Salário maior que **pelo menos um** da subquery.
 B) Salário maior que **todos** da subquery.
 C) Salário igual a pelo menos um da subquery.
 D) Salário diferente de todos da subquery.
@@ -187,30 +187,30 @@ D) Salário diferente de todos da subquery.
 
 ### 4) NULLS LAST
 
-Qual consulta coloca registros sem endereço no fim da lista?
+Qual consulta ordena da data de nascimento mais recente para a mais antiga e deixa quem está sem data no fim da lista?
 
 A)
 
 ```sql
-SELECT * FROM pessoas2 ORDER BY endereco NULLS LAST;
+SELECT * FROM pessoas ORDER BY dt_nast DESC NULLS LAST;
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas2 ORDER BY endereco DESC;
+SELECT * FROM pessoas ORDER BY dt_nast DESC;
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas2 WHERE endereco IS NULL;
+SELECT * FROM pessoas WHERE dt_nast IS NULL;
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas2 ORDER BY endereco ASC;
+SELECT * FROM pessoas ORDER BY dt_nast ASC;
 ```
 
 ✅ **Resposta:** A
@@ -219,35 +219,43 @@ SELECT * FROM pessoas2 ORDER BY endereco ASC;
 
 ### 5) ORDER BY com CASE
 
-Qual consulta ordena pessoas por categoria de idade (Menor → Adulto → Sênior)?
+Qual consulta ordena pessoas por categoria de idade, nesta ordem: Adulto (30 a 59) → Sênior (60 ou mais) → Jovem (menos de 30), com quem está sem data no fim?
 
 A)
 
 ```sql
-SELECT nome, idade FROM pessoas
+SELECT nome, idade
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p
 ORDER BY CASE
-           WHEN idade < 18 THEN 1
-           WHEN idade BETWEEN 18 AND 59 THEN 2
-           ELSE 3
+           WHEN idade BETWEEN 30 AND 59 THEN 1
+           WHEN idade >= 60 THEN 2
+           WHEN idade < 30 THEN 3
+           ELSE 4
          END;
 ```
 
 B)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade ASC;
+SELECT nome, idade
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p
+ORDER BY idade ASC;
 ```
 
 C)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade DESC;
+SELECT nome, idade
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p
+ORDER BY idade DESC;
 ```
 
 D)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade % 3;
+SELECT nome, idade
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p
+ORDER BY idade % 3;
 ```
 
 ✅ **Resposta:** A
@@ -257,7 +265,7 @@ SELECT nome, idade FROM pessoas ORDER BY idade % 3;
 ## 💡 Dicas
 
 * Use subqueries para comparações dinâmicas (`> (SELECT AVG(...))`).
-* `EXISTS` e `NOT EXISTS` são mais eficientes que `IN`/`NOT IN` em tabelas grandes.
+* Prefira `NOT EXISTS` a `NOT IN`: em tabelas grandes ele é mais eficiente, e o `NOT IN` não devolve nada se a subquery trouxer um `NULL`. Já `EXISTS` e `IN` costumam empatar no PostgreSQL.
 * `ALL` exige que a condição seja verdadeira para todos os valores; `ANY` basta para um.
 * `NULLS FIRST/LAST` ajuda a organizar resultados com valores nulos.
 * `CASE no ORDER BY` dá flexibilidade para ordenar por categorias personalizadas.

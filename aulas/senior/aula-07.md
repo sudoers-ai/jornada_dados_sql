@@ -5,6 +5,74 @@ Agora, no nível **Avançado**, vamos explorar técnicas que envolvem **subconsu
 
 ---
 
+## 🧱 Prepare as tabelas desta aula
+
+```sql
+DROP TABLE IF EXISTS clientes, atualizacoes, produtos, pedidos, entregas;
+
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT,
+    categoria VARCHAR(20)
+);
+
+CREATE TABLE atualizacoes (
+    id_cliente INT,
+    novo_email VARCHAR(100)
+);
+
+CREATE TABLE produtos (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    categoria VARCHAR(50),
+    preco NUMERIC(10,2)
+);
+
+CREATE TABLE pedidos (
+    id SERIAL PRIMARY KEY,
+    status VARCHAR(20)
+);
+
+CREATE TABLE entregas (
+    id_pedido INT,
+    data_entrega DATE
+);
+
+INSERT INTO clientes (nome, email, idade)
+VALUES
+    ('Maria Silva', 'maria@email.com', 16),
+    ('Ana Costa', 'ana@email.com', 35),
+    ('João Souza', 'joao@email.com', 64);
+
+INSERT INTO atualizacoes
+VALUES
+    (1, 'maria.silva@email.com'),
+    (3, 'joao.souza@email.com');
+
+INSERT INTO produtos (nome, categoria, preco)
+VALUES
+    ('Notebook', 'Eletrônicos', 3000.00),
+    ('Fone', 'Eletrônicos', 150.00),
+    ('Cadeira', 'Móveis', 480.00);
+
+INSERT INTO pedidos (status)
+VALUES ('ENVIADO'), ('ENVIADO'), ('ENVIADO');
+
+INSERT INTO entregas
+VALUES
+    (1, '2026-03-10'),
+    (2, NULL);
+```
+
+> Estas tabelas **não vêm com o banco**: elas são criadas aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga as de uma aula
+> anterior, então dá para refazer este roteiro quantas vezes quiser. Na primeira vez
+> o `psql` avisa `table "..." does not exist, skipping`: é normal.
+
+---
+
 ## 🔎 Atualizando com subconsulta
 
 É possível usar os resultados de outra tabela para atualizar dados:
@@ -36,7 +104,7 @@ SET categoria = CASE
 END;
 ```
 
-👉 Classifica clientes em faixas etárias sem precisar de múltiplos `UPDATE`.
+👉 Classifica clientes em faixas etárias sem precisar de múltiplos `UPDATE`. Aqui a falta do `WHERE` é de propósito: a regra vale para todos.
 
 ---
 
@@ -62,7 +130,7 @@ WHERE p.id = np.id;
 
 ## 🔗 Atualizando com JOIN (dependendo do SGBD)
 
-Alguns SGBDs permitem `UPDATE` com `JOIN` diretamente:
+Alguns SGBDs permitem `UPDATE` com `JOIN` diretamente. No PostgreSQL, a outra tabela vai no `FROM`:
 
 ```sql
 UPDATE pedidos p
@@ -72,7 +140,7 @@ WHERE p.id = e.id_pedido
 AND e.data_entrega IS NOT NULL;
 ```
 
-👉 Atualiza o status dos pedidos com base na tabela `entregas`.
+👉 Atualiza o status dos pedidos com base na tabela `entregas`. O `psql` responde `UPDATE 1`: só o pedido 1 tem data de entrega.
 
 ---
 
