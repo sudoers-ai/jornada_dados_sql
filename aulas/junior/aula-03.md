@@ -48,7 +48,7 @@ No SQL, traduzimos esses conceitos com os comandos: **UNION, INTERSECT e EXCEPT*
 ## 🛠️ Sintaxe no SQL
 
 ### UNION
-```sql
+```text
 SELECT ... 
 UNION [ALL] 
 SELECT ...
@@ -62,7 +62,7 @@ SELECT ...
 
 ### INTERSECT
 
-```sql
+```text
 SELECT ... 
 INTERSECT [ALL] 
 SELECT ...
@@ -77,7 +77,7 @@ SELECT ...
 
 ### EXCEPT
 
-```sql
+```text
 SELECT ... 
 EXCEPT [ALL] 
 SELECT ...

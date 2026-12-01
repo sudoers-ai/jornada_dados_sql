@@ -7,7 +7,7 @@ Assim como o `UPDATE`, ele faz parte do subconjunto **DML (Data Manipulation Lan
 
 ## 📝 Estrutura básica
 
-```sql
+```text
 DELETE FROM nome_tabela
 WHERE condição;
 ```
@@ -19,9 +19,11 @@ WHERE condição;
 
 ## 🚀 Exemplo prático
 
-Suponha a tabela `clientes`:
+Crie a tabela `clientes`, já com quatro registros:
 
 ```sql
+DROP TABLE IF EXISTS clientes;
+
 CREATE TABLE clientes (
     id SERIAL PRIMARY KEY,
     nome VARCHAR(100),
@@ -29,7 +31,19 @@ CREATE TABLE clientes (
     idade INT,
     ativo BOOLEAN
 );
+
+INSERT INTO clientes (nome, email, idade, ativo)
+VALUES
+    ('Maria Silva', 'maria@email.com', 28, TRUE),
+    ('Ana Costa', 'ana@email.com', 25, TRUE),
+    ('João Souza', 'joao@email.com', 32, FALSE),
+    ('Pedro Lima', 'pedro@email.com', 40, TRUE);
 ```
+
+> A tabela `clientes` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a `clientes` de uma aula
+> anterior, então dá para refazer este roteiro quantas vezes quiser. Na primeira vez
+> o `psql` avisa `table "clientes" does not exist, skipping`: é normal.
 
 ### Removendo um cliente específico
 ```sql
@@ -48,7 +62,12 @@ DELETE FROM clientes
 WHERE ativo = FALSE;
 ```
 
-👉 Remove todos os clientes que não estão mais ativos.
+👉 Remove todos os clientes que não estão mais ativos. O `psql` responde `DELETE 1`:
+só João estava inativo. Confira quem ficou:
+
+```sql
+SELECT * FROM clientes ORDER BY id;
+```
 
 ---
 
@@ -57,7 +76,7 @@ WHERE ativo = FALSE;
 - Sempre use `WHERE` para evitar apagar todos os registros acidentalmente.  
 - Teste sua condição primeiro com um `SELECT`:
   ```sql
-  SELECT * FROM clientes WHERE ativo = FALSE;
+  SELECT * FROM clientes WHERE idade > 30;
   ```
 - Evite rodar `DELETE` direto em produção sem verificar antes.  
 - Para ambientes críticos, prefira **inativar** registros com `UPDATE ativo = FALSE` ao invés de remover fisicamente.  

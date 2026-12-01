@@ -1,16 +1,7 @@
-👉 Estrutura igual à Aula 1:
-
-* **Comandos mostrados (comentados)**
-* **Exercícios de múltipla escolha (iniciante)**
-
-Vou usar suas tabelas (`pessoas`, `pessoas2`, `salarios`) para os exemplos.
-
----
-
 # Aula 2 – SQL Iniciante (FROM e JOINs)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`
+Tabelas: `pessoas`, `salarios`
 
 ---
 
@@ -47,9 +38,12 @@ Traz apenas registros que possuem correspondência em ambas as tabelas.
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-INNER JOIN salarios s ON p.id = s.id;
+INNER JOIN salarios s ON p.cpf = s.cpf;
 -- Retorna apenas quem está nas duas tabelas.
 ```
+
+> O `cpf` é a coluna que existe nas duas tabelas e diz quem é quem. Sidney aparece
+> duas vezes porque o mesmo CPF está cadastrado duas vezes em `pessoas`.
 
 ---
 
@@ -60,8 +54,9 @@ Traz todos da esquerda, e da direita só quem casar.
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id;
+LEFT JOIN salarios s ON p.cpf = s.cpf;
 -- Todas as pessoas aparecem, mesmo sem salário (neste caso, salário fica NULL).
+-- Procure: um dos registros de Sidney não tem salário.
 ```
 
 ---
@@ -73,8 +68,9 @@ Traz todos da direita, e da esquerda só quem casar.
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-RIGHT JOIN salarios s ON p.id = s.id;
+RIGHT JOIN salarios s ON p.cpf = s.cpf;
 -- Todos os salários aparecem, mesmo sem pessoa correspondente.
+-- Neste banco todo salário tem dono, então o resultado é igual ao do INNER JOIN.
 ```
 
 ---
@@ -86,7 +82,7 @@ Traz todos os registros das duas tabelas, mesmo que não tenham correspondência
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-FULL JOIN salarios s ON p.id = s.id;
+FULL JOIN salarios s ON p.cpf = s.cpf;
 -- União total: todos de 'pessoas' + todos de 'salarios'.
 ```
 
@@ -129,7 +125,7 @@ A)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-INNER JOIN salarios s ON p.id = s.id;
+INNER JOIN salarios s ON p.cpf = s.cpf;
 ```
 
 B)
@@ -145,7 +141,7 @@ C)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-FULL JOIN salarios s ON p.id = s.id;
+FULL JOIN salarios s ON p.cpf = s.cpf;
 ```
 
 D)

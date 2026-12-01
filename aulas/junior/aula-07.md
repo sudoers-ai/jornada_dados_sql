@@ -7,7 +7,7 @@ O comando `UPDATE` é utilizado para **alterar informações já existentes** em
 
 ## 📝 Estrutura básica
 
-```sql
+```text
 UPDATE nome_tabela
 SET coluna1 = valor1, coluna2 = valor2, ...
 WHERE condição;
@@ -19,16 +19,29 @@ WHERE condição;
 
 ## 🚀 Exemplo prático
 
-Suponha a tabela `clientes`:
+Crie a tabela `clientes`, já com três registros:
 
 ```sql
+DROP TABLE IF EXISTS clientes;
+
 CREATE TABLE clientes (
     id SERIAL PRIMARY KEY,
     nome VARCHAR(100),
     email VARCHAR(100),
     idade INT
 );
+
+INSERT INTO clientes (nome, email, idade)
+VALUES
+    ('Maria Silva', 'maria@email.com', 28),
+    ('Ana Costa', 'ana@email.com', 25),
+    ('João Souza', 'joao@email.com', 32);
 ```
+
+> A tabela `clientes` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a `clientes` de uma aula
+> anterior, então dá para refazer este roteiro quantas vezes quiser. Na primeira vez
+> o `psql` avisa `table "clientes" does not exist, skipping`: é normal.
 
 ### Atualizando a idade de um cliente:
 ```sql
@@ -61,6 +74,12 @@ WHERE id = 3;
 ```
 
 👉 Você pode alterar mais de um campo ao mesmo tempo.
+
+Confira as três mudanças:
+
+```sql
+SELECT * FROM clientes ORDER BY id;
+```
 
 ---
 

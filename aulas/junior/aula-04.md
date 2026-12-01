@@ -14,7 +14,7 @@ Tabelas: `pessoas`, `salarios`, `notas`
 Permite fazer cálculos diretamente na consulta.
 
 ```sql
-SELECT id, salario, salario * 0.1 AS bonus
+SELECT cpf, salario, salario * 0.1 AS bonus
 FROM salarios;
 -- Calcula 10% de bônus sobre o salário.
 ````
@@ -26,10 +26,12 @@ FROM salarios;
 Útil para ver o total de pontos de um aluno.
 
 ```sql
-SELECT id, nota1 + nota2 AS soma_notas
+SELECT cpf, tentativa1 + tentativa2 AS soma_notas
 FROM notas;
--- Soma as notas 1 e 2 de cada pessoa.
+-- Soma as notas das duas tentativas de cada linha.
 ```
+
+> Onde falta uma das notas (`NULL`), a soma também fica `NULL`: número + vazio = vazio.
 
 ---
 
@@ -39,8 +41,8 @@ Permite combinar condições.
 
 ```sql
 SELECT * FROM pessoas
-WHERE idade > 18 AND nome LIKE 'A%';
--- Filtra maiores de idade cujo nome começa com A.
+WHERE dt_nast < '2000-01-01' AND nome LIKE 'A%';
+-- Filtra quem nasceu antes de 2000 e cujo nome começa com A.
 ```
 
 ---
@@ -50,10 +52,12 @@ WHERE idade > 18 AND nome LIKE 'A%';
 Útil para criar campos customizados ou mensagens.
 
 ```sql
-SELECT nome || ' tem idade de ' || idade || ' anos' AS descricao
+SELECT nome || ' nasceu em ' || dt_nast AS descricao
 FROM pessoas;
--- Cria frase juntando nome e idade.
+-- Cria frase juntando nome e data de nascimento.
 ```
+
+> Quem está sem data de nascimento aparece com a frase vazia: texto + `NULL` = `NULL`.
 
 ---
 
@@ -63,9 +67,12 @@ Permite aplicar filtros com expressões.
 
 ```sql
 SELECT * FROM notas
-WHERE (nota1 + nota2) / 2 >= 7;
+WHERE (tentativa1 + tentativa2) / 2.0 >= 7;
 -- Traz apenas quem tem média >= 7.
 ```
+
+> Por que `2.0` e não `2`? As notas são números inteiros, e inteiro dividido por
+> inteiro dá inteiro: `13 / 2` é `6`, mas `13 / 2.0` é `6.5`.
 
 ---
 
@@ -105,12 +112,12 @@ SELECT 15% FROM salarios;
 
 ### 2) Somar as notas
 
-Como somar `nota1` e `nota2`?
+Como somar `tentativa1` e `tentativa2`?
 
-A) `SELECT nota1 + nota2 FROM notas;`
-B) `SELECT SUM(nota1, nota2) FROM notas;`
-C) `SELECT nota1 || nota2 FROM notas;`
-D) `SELECT nota1 & nota2 FROM notas;`
+A) `SELECT tentativa1 + tentativa2 FROM notas;`
+B) `SELECT SUM(tentativa1, tentativa2) FROM notas;`
+C) `SELECT tentativa1 || tentativa2 FROM notas;`
+D) `SELECT tentativa1 & tentativa2 FROM notas;`
 
 ✅ **Resposta:** A
 
@@ -118,34 +125,34 @@ D) `SELECT nota1 & nota2 FROM notas;`
 
 ### 3) Filtro com AND
 
-Qual consulta filtra pessoas maiores de 20 cujo nome começa com “B”?
+Qual consulta filtra pessoas nascidas antes de 1890 cujo nome começa com “E”?
 
 A)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE idade > 20 AND nome LIKE 'B%';
+WHERE dt_nast < '1890-01-01' AND nome LIKE 'E%';
 ```
 
 B)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE idade > 20 OR nome LIKE 'B%';
+WHERE dt_nast < '1890-01-01' OR nome LIKE 'E%';
 ```
 
 C)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE NOT idade > 20 AND nome LIKE 'B%';
+WHERE NOT dt_nast < '1890-01-01' AND nome LIKE 'E%';
 ```
 
 D)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE idade > 20 AND nome = 'B%';
+WHERE dt_nast < '1890-01-01' AND nome = 'E%';
 ```
 
 ✅ **Resposta:** A
@@ -154,30 +161,30 @@ WHERE idade > 20 AND nome = 'B%';
 
 ### 4) Concatenação de texto
 
-Como criar uma frase `"João tem idade de 30 anos"`?
+Como criar uma frase como `"Anne Frank nasceu em 1929-06-12"`?
 
 A)
 
 ```sql
-SELECT nome || ' tem idade de ' || idade || ' anos' FROM pessoas;
+SELECT nome || ' nasceu em ' || dt_nast FROM pessoas;
 ```
 
 B)
 
 ```sql
-SELECT CONCAT(nome ' tem idade de ' idade ' anos') FROM pessoas;
+SELECT CONCAT(nome ' nasceu em ' dt_nast) FROM pessoas;
 ```
 
 C)
 
 ```sql
-SELECT nome + idade + 'anos' FROM pessoas;
+SELECT nome + ' nasceu em ' + dt_nast FROM pessoas;
 ```
 
 D)
 
 ```sql
-SELECT nome & idade & ' anos' FROM pessoas;
+SELECT nome & ' nasceu em ' & dt_nast FROM pessoas;
 ```
 
 ✅ **Resposta:** A
@@ -192,28 +199,28 @@ A)
 
 ```sql
 SELECT * FROM notas 
-WHERE (nota1 + nota2) / 2 >= 8;
+WHERE (tentativa1 + tentativa2) / 2.0 >= 8;
 ```
 
 B)
 
 ```sql
 SELECT * FROM notas 
-WHERE nota1 >= 8 AND nota2 >= 8;
+WHERE tentativa1 >= 8 AND tentativa2 >= 8;
 ```
 
 C)
 
 ```sql
 SELECT * FROM notas 
-HAVING (nota1 + nota2)/2 >= 8;
+HAVING (tentativa1 + tentativa2) / 2.0 >= 8;
 ```
 
 D)
 
 ```sql
 SELECT * FROM notas 
-WHERE nota1 + nota2 >= 8;
+WHERE tentativa1 + tentativa2 >= 8;
 ```
 
 ✅ **Resposta:** A
