@@ -266,7 +266,20 @@ Todos os roteiros usam o banco `liga_sudoers`, que sobe pronto com o Docker.
 
 ## 📺 Recursos complementares
 
-O [Curso de SQL Básico](https://www.youtube.com/watch?v=aQd5_vcn18U&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) tem os vídeos de todas as aulas acima, e outros temas que ainda não têm roteiro neste repositório (`COPY`, *views*, *sequences*, subconsultas, funções, `GROUP BY` e *window functions*).
+O [Curso de SQL Básico](https://www.youtube.com/watch?v=aQd5_vcn18U&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) tem os vídeos de todas as aulas acima, e outros temas que ainda não têm roteiro neste repositório:
+
+| 📺 Vídeo | Duração | O assunto | Quando assistir |
+|---|---|---|---|
+| [13 - Movimentação avançada de dados](https://www.youtube.com/watch?v=29w-Y5MdEdM&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 5 min | `INSERT ... SELECT` e criação de tabela a partir de consulta | depois da aula 6 |
+| [14 - Usando COPY](https://www.youtube.com/watch?v=IjQGM_DVEyE&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 9 min | carga em massa a partir de arquivos | depois da aula 6 |
+| [15 - Fazendo DDL's](https://www.youtube.com/watch?v=BRz-hU7FLr0&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 14 min | `CREATE`, `ALTER` e `DROP` | depois da aula 8 |
+| [16 - Criando visões e esquemas](https://www.youtube.com/watch?v=bCsTWI1luyc&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 8 min | *views* e *schemas* | depois da aula 8 |
+| [17 - Usando SEQUENCES](https://www.youtube.com/watch?v=5Eu1-3-GqdM&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 6 min | números gerados pelo banco | depois da aula 8 |
+| [18 - Usando subconsultas](https://www.youtube.com/watch?v=Y7SjN4LljfI&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 6 min | uma consulta dentro de outra | antes do nível Sênior |
+| [19 - Fazendo JOINs](https://www.youtube.com/watch?v=HuS5hTzjzTI&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 10 min | `INNER`, `LEFT`, `RIGHT`, `FULL` e `CROSS` | junto com a aula 2 |
+| [20 - Usando funções](https://www.youtube.com/watch?v=QPctU8Cu-M8&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 10 min | texto, data, número e agregação | antes do nível Pleno |
+| [21 - Usando GROUP BY e HAVING](https://www.youtube.com/watch?v=OqJ2-qvVWQk&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 6 min | agrupar e filtrar grupos | antes do nível Pleno |
+| [22 - Window Function](https://www.youtube.com/watch?v=Crspo97jZno&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 10 min | cálculos sobre uma janela de linhas | antes do nível Especialista |
 
 Deixe seu like e comentário nos vídeos do YouTube, isso ajuda e incentiva nosso trabalho.
 
