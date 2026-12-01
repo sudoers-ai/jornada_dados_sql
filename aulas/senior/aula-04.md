@@ -1,4 +1,4 @@
-👉 Aqui já vamos além do uso básico e intermediário:
+👉 O que você vai ver nesta aula:
 
 * **Operadores bitwise** (`&`, `|`, `#`, `~`, `<<`, `>>`)
 * **Regex no PostgreSQL** (`~`, `~*`, `!~`, `!~*`)
@@ -19,12 +19,13 @@ Tabelas: `pessoas`, `salarios`, `notas`
 
 ### 1) Operadores bitwise
 ```sql
-SELECT id, salario,
-       salario & 1   AS bit_and,
-       salario | 2   AS bit_or,
-       salario << 1  AS shift_left
+SELECT cpf, salario,
+       salario::int & 1   AS bit_and,
+       salario::int | 2   AS bit_or,
+       salario::int << 1  AS shift_left
 FROM salarios;
 -- Manipula bits do valor numérico.
+-- Só existem para números inteiros; o ::int arredonda o salário.
 ````
 
 ---
@@ -33,14 +34,14 @@ FROM salarios;
 
 ```sql
 SELECT * FROM pessoas
-WHERE nome ~ '^A.*o$';
--- Nomes que começam com "A" e terminam com "o".
+WHERE nome ~ '^A.*r$';
+-- Nomes que começam com "A" e terminam com "r".
 ```
 
 ```sql
 SELECT * FROM pessoas
-WHERE nome !~* 'silva';
--- Exclui nomes que contenham "silva" (case-insensitive).
+WHERE nome !~* 'sidney';
+-- Exclui nomes que contenham "sidney" (case-insensitive: "Sidney" também sai).
 ```
 
 ---
@@ -50,9 +51,9 @@ WHERE nome !~* 'silva';
 ```sql
 SELECT * FROM pessoas p
 WHERE EXISTS (
-  SELECT 1 FROM salarios s WHERE s.id = p.id AND s.salario > 3000
+  SELECT 1 FROM salarios s WHERE s.cpf = p.cpf AND s.salario > 1000
 );
--- Pessoas que possuem salário acima de 3000.
+-- Pessoas que possuem salário acima de 1000.
 ```
 
 ---
@@ -60,9 +61,9 @@ WHERE EXISTS (
 ### 4) Concatenação com COALESCE
 
 ```sql
-SELECT nome || ' - ' || COALESCE(endereco, 'Endereço não informado') AS descricao
-FROM pessoas2;
--- Substitui NULL por frase padrão.
+SELECT nome || ' - ' || COALESCE(sexo, 'Sexo não informado') AS descricao
+FROM pessoas;
+-- Substitui NULL por frase padrão (aqui, só em Facebookson de Oliveira).
 ```
 
 ---
@@ -71,12 +72,13 @@ FROM pessoas2;
 
 ```sql
 WITH medias AS (
-  SELECT id, (nota1 + nota2)/2 AS media
+  SELECT id, (tentativa1 + tentativa2) / 2.0 AS media
   FROM notas
 )
 SELECT * FROM medias
 WHERE media >= 7;
 -- Usa operadores aritméticos dentro de CTE.
+-- Dividir por 2.0 (e não 2) mantém a parte decimal da média.
 ```
 
 ---
@@ -85,10 +87,10 @@ WHERE media >= 7;
 
 ### 1) Operadores bitwise
 
-O que faz `salario & 1`?
+O que faz `salario::int & 1`?
 
 A) Retorna o valor do salário multiplicado por 1.
-B) Verifica se o último bit de `salario` é 1 (par/ímpar).
+B) Verifica se o último bit do salário, convertido em inteiro, é 1 (par/ímpar).
 C) Soma 1 ao valor de `salario`.
 D) Converte salário em texto.
 
@@ -121,14 +123,14 @@ D) Nenhuma das duas.
 
 ### 3) Subquery com EXISTS
 
-Qual consulta traz pessoas que possuem salário maior que 4000?
+Qual consulta traz pessoas que possuem salário maior que 900?
 
 A)
 
 ```sql
 SELECT * FROM pessoas p
 WHERE EXISTS (
-  SELECT 1 FROM salarios s WHERE s.id = p.id AND s.salario > 4000
+  SELECT 1 FROM salarios s WHERE s.cpf = p.cpf AND s.salario > 900
 );
 ```
 
@@ -136,14 +138,14 @@ B)
 
 ```sql
 SELECT * FROM pessoas
-WHERE salario > 4000;
+WHERE salario > 900;
 ```
 
 C)
 
 ```sql
 SELECT * FROM pessoas p
-WHERE p.id IN (SELECT id FROM salarios);
+WHERE p.cpf IN (SELECT cpf FROM salarios);
 ```
 
 D)
@@ -151,7 +153,7 @@ D)
 ```sql
 SELECT * FROM pessoas
 INTERSECT
-SELECT * FROM salarios WHERE salario > 4000;
+SELECT * FROM salarios WHERE salario > 900;
 ```
 
 ✅ **Resposta:** A
@@ -160,30 +162,30 @@ SELECT * FROM salarios WHERE salario > 4000;
 
 ### 4) COALESCE
 
-Qual consulta substitui `NULL` por "Sem endereço"?
+Qual consulta substitui o `NULL` de `sexo` por "Não informado"?
 
 A)
 
 ```sql
-SELECT COALESCE(endereco, 'Sem endereço') FROM pessoas2;
+SELECT COALESCE(sexo, 'Não informado') FROM pessoas;
 ```
 
 B)
 
 ```sql
-SELECT NVL(endereco, 'Sem endereço') FROM pessoas2;
+SELECT NVL(sexo, 'Não informado') FROM pessoas;
 ```
 
 C)
 
 ```sql
-SELECT endereco OR 'Sem endereço' FROM pessoas2;
+SELECT sexo OR 'Não informado' FROM pessoas;
 ```
 
 D)
 
 ```sql
-SELECT IFNULL(endereco,'Sem endereço') FROM pessoas2;
+SELECT IFNULL(sexo, 'Não informado') FROM pessoas;
 ```
 
 ✅ **Resposta:** A
@@ -199,7 +201,7 @@ A)
 
 ```sql
 WITH medias AS (
-  SELECT id, (nota1 + nota2)/2 AS media
+  SELECT id, (tentativa1 + tentativa2) / 2.0 AS media
   FROM notas
 )
 SELECT * FROM medias WHERE media >= 8;
@@ -208,7 +210,7 @@ SELECT * FROM medias WHERE media >= 8;
 B)
 
 ```sql
-SELECT id, (nota1 + nota2)/2 AS media
+SELECT id, (tentativa1 + tentativa2) / 2.0 AS media
 FROM notas WHERE media >= 8;
 ```
 
@@ -216,13 +218,13 @@ C)
 
 ```sql
 SELECT id, media FROM notas
-WHERE nota1 + nota2 / 2 >= 8;
+WHERE tentativa1 + tentativa2 / 2.0 >= 8;
 ```
 
 D)
 
 ```sql
-SELECT id FROM notas HAVING (nota1+nota2)/2 >= 8;
+SELECT id FROM notas HAVING (tentativa1 + tentativa2) / 2.0 >= 8;
 ```
 
 ✅ **Resposta:** A
@@ -233,7 +235,7 @@ SELECT id FROM notas HAVING (nota1+nota2)/2 >= 8;
 
 * **Bitwise** é útil em flags e permissões.
 * **Regex** traz flexibilidade de filtros além do `LIKE`.
-* **EXISTS** é mais eficiente que `IN` em subqueries grandes.
+* **EXISTS** e `IN` com subquery costumam ter o mesmo desempenho no PostgreSQL. A diferença está na negação: prefira `NOT EXISTS`, porque o `NOT IN` não devolve nada se a subquery trouxer um `NULL`.
 * **COALESCE** é essencial para evitar valores nulos em relatórios.
 * Sempre use **CTEs** para organizar expressões complexas.
 

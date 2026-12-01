@@ -1,4 +1,4 @@
-👉 Foco do avançado:
+👉 O que você vai ver nesta aula:
 
 * **Subqueries no `WHERE` e `SELECT`**
 * **CTEs (`WITH`)**
@@ -6,14 +6,12 @@
 * **Funções de string (UPPER, LOWER, SUBSTRING, CONCAT)**
 * **Uso criativo de CAST em condições**
 
-Formato: **exemplo comentado** → **exercício de múltipla escolha**.
-
 ---
 
 # Aula 1 – SQL Avançado (Subqueries, CTEs e Funções de String)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`, `pares`, `impares`, `datas`
+Tabelas: `pessoas`, `salarios`
 
 ---
 
@@ -25,7 +23,7 @@ Verificar se uma pessoa tem salário registrado.
 ```sql
 SELECT * 
 FROM pessoas 
-WHERE id IN (SELECT id FROM salarios);
+WHERE cpf IN (SELECT cpf FROM salarios);
 -- Traz apenas pessoas que possuem salário associado.
 ````
 
@@ -39,9 +37,10 @@ Trazer o salário de cada pessoa diretamente no SELECT.
 SELECT p.nome,
        (SELECT s.salario 
         FROM salarios s 
-        WHERE s.id = p.id) AS salario
+        WHERE s.cpf = p.cpf) AS salario
 FROM pessoas p;
 -- Adiciona coluna "salario" consultando outra tabela.
+-- Quem não tem salário (um dos registros de Sidney) aparece com a coluna vazia (NULL).
 ```
 
 ---
@@ -51,11 +50,11 @@ FROM pessoas p;
 Organizar consultas mais complexas.
 
 ```sql
-WITH maiores AS (
-  SELECT * FROM pessoas WHERE idade > 30
+WITH antigos AS (
+  SELECT * FROM pessoas WHERE dt_nast < '1990-01-01'
 )
-SELECT nome, idade FROM maiores;
--- CTE 'maiores' funciona como tabela temporária.
+SELECT nome, dt_nast FROM antigos;
+-- CTE 'antigos' funciona como tabela temporária.
 ```
 
 ---
@@ -67,14 +66,22 @@ Combina várias regras em cascata.
 ```sql
 SELECT nome,
        CASE 
+         WHEN idade IS NULL THEN 'Sem data'
          WHEN idade < 18 THEN 'Menor'
          WHEN idade BETWEEN 18 AND 29 THEN 'Jovem Adulto'
          WHEN idade BETWEEN 30 AND 59 THEN 'Adulto'
          ELSE 'Sênior'
        END AS faixa
-FROM pessoas;
+FROM (
+  SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade
+  FROM pessoas
+) p;
 -- Classificação avançada por faixas etárias.
 ```
+
+> A tabela guarda a data de nascimento, então a subquery calcula a idade de hoje. O
+> primeiro `WHEN` é necessário: sem ele, quem está sem data cairia no `ELSE` e viraria
+> 'Sênior', porque nenhuma comparação com `NULL` é verdadeira.
 
 ---
 
@@ -100,8 +107,8 @@ Comparar numérico como string.
 ```sql
 SELECT * 
 FROM salarios
-WHERE CAST(salario AS text) LIKE '2%';
--- Encontra salários que começam com "2" (ex.: 2000, 2500).
+WHERE CAST(salario AS text) LIKE '9%';
+-- Encontra salários que começam com "9" (ex.: 908.99, 909.12).
 ```
 
 ---
@@ -116,14 +123,14 @@ A)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE id IN (SELECT id FROM salarios);
+WHERE cpf IN (SELECT cpf FROM salarios);
 ```
 
 B)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE id = ALL (salarios.id);
+WHERE cpf = ALL (salarios.cpf);
 ```
 
 C)
@@ -152,7 +159,7 @@ A)
 
 ```sql
 SELECT p.nome,
-       (SELECT s.salario FROM salarios s WHERE s.id = p.id) AS salario
+       (SELECT s.salario FROM salarios s WHERE s.cpf = p.cpf) AS salario
 FROM pessoas p;
 ```
 
@@ -176,39 +183,40 @@ SELECT nome, salario FROM pessoas NATURAL JOIN salarios;
 ```
 
 ✅ **Resposta:** A
+(D também traz salários, mas por um JOIN, e deixa de fora quem não tem salário.)
 
 ---
 
-### 3) CTE para maiores de 40 anos
+### 3) CTE para nascidos antes de 1990
 
 Qual consulta usa CTE corretamente?
 
 A)
 
 ```sql
-WITH maiores AS (
-  SELECT * FROM pessoas WHERE idade > 40
+WITH antigos AS (
+  SELECT * FROM pessoas WHERE dt_nast < '1990-01-01'
 )
-SELECT nome, idade FROM maiores;
+SELECT nome, dt_nast FROM antigos;
 ```
 
 B)
 
 ```sql
-SELECT * FROM maiores;
-WITH maiores AS (SELECT * FROM pessoas WHERE idade > 40);
+SELECT * FROM antigos;
+WITH antigos AS (SELECT * FROM pessoas WHERE dt_nast < '1990-01-01');
 ```
 
 C)
 
 ```sql
-WITH (maiores) SELECT * FROM pessoas WHERE idade > 40;
+WITH (antigos) SELECT * FROM pessoas WHERE dt_nast < '1990-01-01';
 ```
 
 D)
 
 ```sql
-CREATE TEMP maiores AS SELECT * FROM pessoas WHERE idade > 40;
+CREATE TEMP antigos AS SELECT * FROM pessoas WHERE dt_nast < '1990-01-01';
 ```
 
 ✅ **Resposta:** A
@@ -217,19 +225,20 @@ CREATE TEMP maiores AS SELECT * FROM pessoas WHERE idade > 40;
 
 ### 4) Classificação avançada de idade
 
-Qual consulta está correta?
+Qual consulta está correta? (Em todas, a subquery calcula a idade.)
 
 A)
 
 ```sql
 SELECT nome,
 CASE 
+  WHEN idade IS NULL THEN 'Sem data'
   WHEN idade < 18 THEN 'Menor'
   WHEN idade BETWEEN 18 AND 29 THEN 'Jovem Adulto'
   WHEN idade BETWEEN 30 AND 59 THEN 'Adulto'
   ELSE 'Sênior'
 END AS faixa
-FROM pessoas;
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p;
 ```
 
 B)
@@ -237,7 +246,7 @@ B)
 ```sql
 SELECT nome,
 SWITCH(idade < 18,'Menor','Adulto','Sênior')
-FROM pessoas;
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p;
 ```
 
 C)
@@ -245,13 +254,14 @@ C)
 ```sql
 SELECT nome,
 IF idade < 18 THEN 'Menor' ELSE 'Adulto'
-FROM pessoas;
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p;
 ```
 
 D)
 
 ```sql
-SELECT nome, idade > 18 ? 'Adulto' : 'Menor' FROM pessoas;
+SELECT nome, idade > 18 ? 'Adulto' : 'Menor'
+FROM (SELECT nome, EXTRACT(YEAR FROM AGE(dt_nast)) AS idade FROM pessoas) p;
 ```
 
 ✅ **Resposta:** A
@@ -271,32 +281,32 @@ D) `SELECT UPPERCASE(nome) FROM pessoas;`
 
 ---
 
-### 6) Salários que começam com “2”
+### 6) Salários que começam com “9”
 
-Como encontrar salários que iniciam com o dígito 2?
+Como encontrar salários que iniciam com o dígito 9?
 
 A)
 
 ```sql
-SELECT * FROM salarios WHERE CAST(salario AS text) LIKE '2%';
+SELECT * FROM salarios WHERE CAST(salario AS text) LIKE '9%';
 ```
 
 B)
 
 ```sql
-SELECT * FROM salarios WHERE salario LIKE '2%';
+SELECT * FROM salarios WHERE salario LIKE '9%';
 ```
 
 C)
 
 ```sql
-SELECT * FROM salarios WHERE salario = 2*;
+SELECT * FROM salarios WHERE salario = 9*;
 ```
 
 D)
 
 ```sql
-SELECT * FROM salarios WHERE salario LIKE 2;
+SELECT * FROM salarios WHERE salario LIKE 9;
 ```
 
 ✅ **Resposta:** A

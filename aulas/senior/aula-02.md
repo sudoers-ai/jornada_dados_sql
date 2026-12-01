@@ -1,4 +1,4 @@
-👉 Aqui o aluno já sabe usar os tipos básicos de JOIN, então vamos elevar:
+👉 O que você vai ver nesta aula:
 
 * **SELF JOIN** (tabela com ela mesma)
 * **FULL OUTER JOIN + filtro de exclusão** (encontrar registros que não batem)
@@ -11,7 +11,7 @@
 # Aula 2 – SQL Avançado (JOINs avançados)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`
+Tabelas: `pessoas`, `notas`, `salarios`
 
 ---
 
@@ -23,7 +23,7 @@ Comparar registros da mesma tabela.
 ```sql
 SELECT p1.nome AS pessoa1, p2.nome AS pessoa2
 FROM pessoas p1
-JOIN pessoas p2 ON p1.id <> p2.id;
+JOIN pessoas p2 ON p1.cpf <> p2.cpf;
 -- Compara pessoas entre si (ex.: pares diferentes).
 ````
 
@@ -36,9 +36,10 @@ Encontrar registros que não possuem correspondência em nenhuma das tabelas.
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-FULL JOIN salarios s ON p.id = s.id
-WHERE p.id IS NULL OR s.id IS NULL;
+FULL JOIN salarios s ON p.cpf = s.cpf
+WHERE p.cpf IS NULL OR s.cpf IS NULL;
 -- Mostra apenas "descasados" (quem tem pessoa sem salário e salário sem pessoa).
+-- Neste banco sobra uma linha: um dos registros de Sidney, sem salário.
 ```
 
 ---
@@ -51,11 +52,11 @@ Criar uma tabela derivada e juntar com ela.
 SELECT p.nome, t.salario
 FROM pessoas p
 JOIN (
-    SELECT id, salario 
+    SELECT cpf, salario 
     FROM salarios 
-    WHERE salario > 3000
-) t ON p.id = t.id;
--- Junta pessoas apenas com salários acima de 3000.
+    WHERE salario > 1000
+) t ON p.cpf = t.cpf;
+-- Junta pessoas apenas com salários acima de 1000.
 ```
 
 ---
@@ -67,8 +68,8 @@ Atalho quando a coluna tem o mesmo nome nas duas tabelas.
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-JOIN salarios s USING (id);
--- Evita escrever ON p.id = s.id.
+JOIN salarios s USING (cpf);
+-- Evita escrever ON p.cpf = s.cpf.
 ```
 
 ---
@@ -78,11 +79,12 @@ JOIN salarios s USING (id);
 Combinar várias tabelas de forma explícita.
 
 ```sql
-SELECT p.nome, p2.endereco, s.salario
+SELECT p.nome, n.tentativa1, s.salario
 FROM pessoas p
-LEFT JOIN pessoas2 p2 USING (id)
-LEFT JOIN salarios s USING (id);
+LEFT JOIN notas n USING (cpf)
+LEFT JOIN salarios s USING (cpf);
 -- Reúne informações de 3 tabelas.
+-- Quem tem várias notas aparece uma vez para cada nota.
 ```
 
 ---
@@ -98,7 +100,7 @@ A)
 ```sql
 SELECT p1.nome, p2.nome
 FROM pessoas p1
-JOIN pessoas p2 ON p1.id <> p2.id;
+JOIN pessoas p2 ON p1.cpf <> p2.cpf;
 ```
 
 B)
@@ -135,8 +137,8 @@ A)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-FULL JOIN salarios s ON p.id = s.id
-WHERE p.id IS NULL OR s.id IS NULL;
+FULL JOIN salarios s ON p.cpf = s.cpf
+WHERE p.cpf IS NULL OR s.cpf IS NULL;
 ```
 
 B)
@@ -144,7 +146,7 @@ B)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-FULL JOIN salarios s ON p.id = s.id;
+FULL JOIN salarios s ON p.cpf = s.cpf;
 ```
 
 C)
@@ -152,7 +154,7 @@ C)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-RIGHT JOIN salarios s ON p.id = s.id;
+RIGHT JOIN salarios s ON p.cpf = s.cpf;
 ```
 
 D)
@@ -167,15 +169,15 @@ SELECT * FROM pessoas MINUS salarios;
 
 ### 3) JOIN com subquery
 
-Qual consulta junta pessoas apenas com salários acima de 4000?
+Qual consulta junta pessoas apenas com salários acima de 900?
 
 A)
 
 ```sql
 SELECT p.nome, t.salario
 FROM pessoas p
-JOIN (SELECT id, salario FROM salarios WHERE salario > 4000) t
-ON p.id = t.id;
+JOIN (SELECT cpf, salario FROM salarios WHERE salario > 900) t
+ON p.cpf = t.cpf;
 ```
 
 B)
@@ -183,7 +185,7 @@ B)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p, salarios s
-WHERE s.salario > 4000;
+WHERE s.salario > 900;
 ```
 
 C)
@@ -195,7 +197,7 @@ SELECT nome, salario FROM pessoas NATURAL JOIN salarios;
 D)
 
 ```sql
-SELECT nome, salario FROM salarios WHERE salario > 4000;
+SELECT nome, salario FROM salarios WHERE salario > 900;
 ```
 
 ✅ **Resposta:** A
@@ -204,32 +206,32 @@ SELECT nome, salario FROM salarios WHERE salario > 4000;
 
 ### 4) USING
 
-Qual consulta está correta ao usar USING na coluna `id`?
+Qual consulta está correta ao usar USING na coluna `cpf`?
 
 A)
 
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-JOIN salarios s USING (id);
+JOIN salarios s USING (cpf);
 ```
 
 B)
 
 ```sql
-SELECT nome, salario FROM pessoas JOIN salarios ON id;
+SELECT nome, salario FROM pessoas JOIN salarios ON cpf;
 ```
 
 C)
 
 ```sql
-SELECT nome, salario FROM pessoas USING salarios(id);
+SELECT nome, salario FROM pessoas USING salarios(cpf);
 ```
 
 D)
 
 ```sql
-SELECT nome, salario FROM pessoas NATURAL JOIN salarios(id);
+SELECT nome, salario FROM pessoas NATURAL JOIN salarios(cpf);
 ```
 
 ✅ **Resposta:** A
@@ -238,33 +240,33 @@ SELECT nome, salario FROM pessoas NATURAL JOIN salarios(id);
 
 ### 5) JOIN encadeado
 
-Qual consulta combina `pessoas`, `pessoas2` e `salarios`?
+Qual consulta combina `pessoas`, `notas` e `salarios`, **mantendo todas as pessoas**?
 
 A)
 
 ```sql
-SELECT p.nome, p2.endereco, s.salario
+SELECT p.nome, n.tentativa1, s.salario
 FROM pessoas p
-LEFT JOIN pessoas2 p2 USING (id)
-LEFT JOIN salarios s USING (id);
+LEFT JOIN notas n USING (cpf)
+LEFT JOIN salarios s USING (cpf);
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas, pessoas2, salarios;
+SELECT * FROM pessoas, notas, salarios;
 ```
 
 C)
 
 ```sql
-SELECT nome, endereco, salario FROM pessoas FULL JOIN pessoas2 FULL JOIN salarios;
+SELECT nome, tentativa1, salario FROM pessoas FULL JOIN notas FULL JOIN salarios;
 ```
 
 D)
 
 ```sql
-SELECT nome, endereco, salario FROM pessoas NATURAL JOIN pessoas2 NATURAL JOIN salarios;
+SELECT nome, tentativa1, salario FROM pessoas NATURAL JOIN notas NATURAL JOIN salarios;
 ```
 
 ✅ **Resposta:** A

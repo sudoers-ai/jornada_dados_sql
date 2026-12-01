@@ -1,13 +1,33 @@
-No **INSERT Avançado**, a ideia é mostrar técnicas para **performance**, **cargas massivas**, **transações** e **boas práticas em ambientes reais de produção**.
-
-Aqui vai a versão:
-
----
-
 # Aula 06 - Inserção de Dados (INSERT) - Avançado
 
 Nos níveis iniciante e intermediário aprendemos a inserir registros básicos, múltiplos e com tratamento de conflitos.  
 Agora vamos avançar para técnicas usadas em **cargas de dados maiores**, **otimização de performance** e **boas práticas em sistemas críticos**.
+
+---
+
+## 🧱 Prepare as tabelas desta aula
+
+```sql
+DROP TABLE IF EXISTS clientes, pedidos;
+
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100) UNIQUE,
+    idade INT
+);
+
+CREATE TABLE pedidos (
+    id SERIAL PRIMARY KEY,
+    cliente_id INT,
+    valor NUMERIC(10,2)
+);
+```
+
+> Estas tabelas **não vêm com o banco**: elas são criadas aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga as de uma aula
+> anterior, então dá para refazer este roteiro quantas vezes quiser. Na primeira vez
+> o `psql` avisa `table "..." does not exist, skipping`: é normal.
 
 ---
 
@@ -32,6 +52,21 @@ VALUES
 ### 2. Comando COPY (PostgreSQL)
 O `COPY` importa dados diretamente de arquivos para a tabela, muito mais rápido que `INSERT`.  
 
+Primeiro, crie um arquivo de exemplo. O `COPY` também faz o caminho contrário: com `TO`, grava o resultado de uma consulta num arquivo do servidor (aqui, dentro do container):
+
+```sql
+COPY (
+  SELECT * FROM (VALUES
+    ('Bruno Lopes', 'bruno@email.com', 22),
+    ('Daniela Reis', 'daniela@email.com', 36)
+  ) AS c(nome, email, idade)
+) TO '/tmp/clientes.csv'
+DELIMITER ','
+CSV HEADER;
+```
+
+Agora importe o arquivo:
+
 ```sql
 COPY clientes (nome, email, idade)
 FROM '/tmp/clientes.csv'
@@ -44,10 +79,11 @@ CSV HEADER;
 ---
 
 ### 3. Inserindo via ferramenta externa (psql)
-Outra forma é usar `\copy` no cliente `psql`, que lê o arquivo do lado do cliente e envia ao servidor:
+Outra forma é usar `\copy` no cliente `psql`, que lê o arquivo do lado do cliente e envia ao servidor. O comando vai inteiro numa linha só; a primeira linha cria o arquivo de exemplo, a segunda importa:
 
-```bash
-\copy clientes (nome, email, idade) FROM 'clientes.csv' DELIMITER ',' CSV HEADER;
+```sql
+\copy (SELECT 'Elisa Prado' AS nome, 'elisa@email.com' AS email, 45 AS idade) TO '/tmp/mais_clientes.csv' DELIMITER ',' CSV HEADER
+\copy clientes (nome, email, idade) FROM '/tmp/mais_clientes.csv' DELIMITER ',' CSV HEADER
 ```
 
 ---
@@ -85,7 +121,7 @@ RETURNING id;
 
 ## ⚡ Otimizando cargas massivas
 
-- **Desative índices e constraints temporariamente** (se possível).  
+- **Remova índices e constraints antes da carga e recrie depois** (se possível). O PostgreSQL não tem comando para desativar um índice.  
 - **Use COPY ao invés de múltiplos INSERTs**.  
 - **Particione os dados** em lotes menores em vez de um único arquivo enorme.  
 - **Mantenha transações curtas** para evitar bloqueios.  
@@ -94,8 +130,24 @@ RETURNING id;
 
 ## 🧩 Exemplo prático de carga massiva
 
+Crie o arquivo do lote: Carla, que já está cadastrada, e dois clientes novos.
+
 ```sql
--- Cria tabela staging (temporária)
+COPY (
+  SELECT * FROM (VALUES
+    ('Carla Dias', 'carla@email.com', 27),
+    ('Igor Matos', 'igor@email.com', 33),
+    ('Lia Torres', 'lia@email.com', 24)
+  ) AS c(nome, email, idade)
+) TO '/tmp/clientes_lote.csv' DELIMITER ',' CSV HEADER;
+```
+
+Agora a carga:
+
+```sql
+-- Cria tabela staging (intermediária)
+DROP TABLE IF EXISTS clientes_staging;
+
 CREATE TABLE clientes_staging (
   nome TEXT,
   email TEXT,
@@ -103,7 +155,7 @@ CREATE TABLE clientes_staging (
 );
 
 -- Importa CSV para staging
-COPY clientes_staging FROM '/tmp/clientes.csv' DELIMITER ',' CSV HEADER;
+COPY clientes_staging FROM '/tmp/clientes_lote.csv' DELIMITER ',' CSV HEADER;
 
 -- Insere em lote na tabela final, tratando duplicados
 INSERT INTO clientes (nome, email, idade)
@@ -112,7 +164,7 @@ FROM clientes_staging
 ON CONFLICT (email) DO NOTHING;
 ```
 
-👉 Essa abordagem evita duplicatas e ainda garante **performance e consistência**.  
+👉 Essa abordagem evita duplicatas e ainda garante **performance e consistência**. O `psql` responde `COPY 3` e depois `INSERT 0 2`: Carla já estava na tabela e foi ignorada.  
 
 ---
 
