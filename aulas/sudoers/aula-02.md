@@ -1,4 +1,4 @@
-Esse nível é para mostrar ao aluno não só “como usar JOINs”, mas **como pensar em performance, tuning e arquitetura de consultas**. É aqui que a gente fala de como o PostgreSQL decide o plano, quando trocar estratégia, e como proteger a base contra consultas ruins.
+Aqui não é só “como usar JOINs”, mas **como pensar em performance, tuning e arquitetura de consultas**: como o PostgreSQL decide o plano, quando trocar estratégia, e como proteger a base contra consultas ruins.
 
 👉 Foco Nível Sudoers em JOINs:
 
@@ -14,7 +14,7 @@ Esse nível é para mostrar ao aluno não só “como usar JOINs”, mas **como 
 # Aula 2 – Nível Sudoers 🛡️ (Joins e Performance)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`
+Tabelas: `pessoas`, `salarios`
 
 ---
 
@@ -27,7 +27,7 @@ Identificar estratégia de join usada pelo PostgreSQL.
 EXPLAIN ANALYZE
 SELECT p.nome, s.salario
 FROM pessoas p
-INNER JOIN salarios s ON p.id = s.id;
+INNER JOIN salarios s ON p.cpf = s.cpf;
 -- Mostra se o PostgreSQL usou Nested Loop, Hash Join ou Merge Join.
 ````
 
@@ -42,8 +42,11 @@ SET enable_hashjoin = off;
 EXPLAIN ANALYZE
 SELECT p.nome, s.salario
 FROM pessoas p
-JOIN salarios s ON p.id = s.id;
--- Agora só Nested Loop pode ser usado.
+JOIN salarios s ON p.cpf = s.cpf;
+-- Sem o Hash Join, sobram o Nested Loop e o Merge Join.
+
+RESET enable_hashjoin;
+-- Volta ao padrão: não deixe a sessão com o Hash Join desligado.
 ```
 
 ---
@@ -53,9 +56,13 @@ JOIN salarios s ON p.id = s.id;
 Garantir índice na chave de junção.
 
 ```sql
-CREATE INDEX idx_salarios_id ON salarios(id);
+CREATE INDEX IF NOT EXISTS idx_pessoas_cpf ON pessoas(cpf);
 -- Sem índice, o JOIN pode virar um scan custoso.
 ```
+
+> `salarios.cpf` já tem índice, porque é chave primária; `pessoas.cpf` não tinha. Com
+> tabelas pequenas como estas, o PostgreSQL pode preferir ler tudo (`Seq Scan`) mesmo
+> com o índice.
 
 ---
 
@@ -67,12 +74,12 @@ Evitar FULL JOIN quando basta LEFT + filtro.
 -- Ruim (pesado)
 SELECT p.nome, s.salario
 FROM pessoas p
-FULL JOIN salarios s ON p.id = s.id;
+FULL JOIN salarios s ON p.cpf = s.cpf;
 
 -- Melhor
 SELECT p.nome, s.salario
 FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id;
+LEFT JOIN salarios s ON p.cpf = s.cpf;
 ```
 
 ---
@@ -82,8 +89,38 @@ LEFT JOIN salarios s ON p.id = s.id;
 Exemplo de junção com tabela particionada.
 
 ```sql
-CREATE TABLE salarios_2024 PARTITION OF salarios
+DROP TABLE IF EXISTS salarios_historico;
+
+CREATE TABLE salarios_historico (
+    cpf BIGINT,
+    salario NUMERIC(10,2),
+    mes DATE
+) PARTITION BY RANGE (mes);
+
+CREATE TABLE salarios_2024 PARTITION OF salarios_historico
 FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
+
+CREATE TABLE salarios_2025 PARTITION OF salarios_historico
+FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+
+INSERT INTO salarios_historico (cpf, salario, mes)
+SELECT cpf, salario, DATE '2024-05-01' FROM salarios
+UNION ALL
+SELECT cpf, salario, DATE '2025-05-01' FROM salarios;
+```
+
+> A tabela `salarios_historico` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a de uma vez anterior, então
+> dá para refazer este roteiro quantas vezes quiser. Na primeira vez o `psql` avisa
+> `table "salarios_historico" does not exist, skipping`: é normal.
+
+```sql
+EXPLAIN
+SELECT p.nome, h.salario
+FROM pessoas p
+JOIN salarios_historico h ON h.cpf = p.cpf
+WHERE h.mes >= '2024-01-01' AND h.mes < '2025-01-01';
+-- Só a partição salarios_2024 aparece no plano.
 -- Consultas em joins podem ficar mais rápidas se o PostgreSQL ignorar partições irrelevantes.
 ```
 
@@ -97,7 +134,7 @@ Cuidado com o produto cartesiano.
 SELECT COUNT(*)
 FROM pessoas p
 CROSS JOIN salarios s;
--- Se p=1.000 e s=10.000 → resultado = 10 milhões de linhas.
+-- Aqui são 11 × 9 = 99 linhas. Se p=1.000 e s=10.000 → resultado = 10 milhões de linhas.
 ```
 
 ---
@@ -108,10 +145,10 @@ CROSS JOIN salarios s;
 
 Qual comando mostra o plano de execução **real** de uma query?
 
-A) `EXPLAIN SELECT ...`
-B) `EXPLAIN ANALYZE SELECT ...`
-C) `DESCRIBE SELECT ...`
-D) `SHOW PLAN SELECT ...`
+A) `EXPLAIN SELECT * FROM pessoas;`
+B) `EXPLAIN ANALYZE SELECT * FROM pessoas;`
+C) `DESCRIBE SELECT * FROM pessoas;`
+D) `SHOW PLAN SELECT * FROM pessoas;`
 
 ✅ **Resposta:** B
 

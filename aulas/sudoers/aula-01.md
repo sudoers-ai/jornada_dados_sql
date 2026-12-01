@@ -5,7 +5,7 @@
 # Aula – Nível Sudoers 🛡️
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`, `pares`, `impares`, `datas`
+Tabelas: `pessoas`, `salarios`
 
 ---
 
@@ -16,8 +16,8 @@ Entender o plano de execução de uma query.
 
 ```sql
 EXPLAIN ANALYZE
-SELECT * FROM pessoas WHERE idade > 30;
--- Mostra como o PostgreSQL executa a consulta, índices usados e custo estimado.
+SELECT * FROM pessoas WHERE dt_nast < '1990-01-01';
+-- Executa a consulta e mostra o plano: índices usados, custo estimado e tempo real.
 ````
 
 ---
@@ -27,21 +27,24 @@ SELECT * FROM pessoas WHERE idade > 30;
 Criar índice apenas para parte dos dados.
 
 ```sql
-CREATE INDEX idx_salario_maior_2000
+CREATE INDEX IF NOT EXISTS idx_salario_maior_1000
 ON salarios(salario)
-WHERE salario > 2000;
+WHERE salario > 1000;
 -- Índice parcial melhora performance de consultas frequentes.
 ```
+
+> As tabelas do curso são pequenas: nelas o PostgreSQL costuma ler tudo (`Seq Scan`)
+> mesmo quando existe índice. O ganho aparece em tabelas grandes.
 
 ---
 
 ### 3) CTE materializada (WITH + MATERIALIZED)
 
-Congelar o resultado de uma subconsulta.
+Congelar o resultado de uma subconsulta. A palavra `MATERIALIZED` vem **depois** do `AS`.
 
 ```sql
-WITH MATERIALIZED maiores AS (
-  SELECT * FROM pessoas WHERE idade > 40
+WITH maiores AS MATERIALIZED (
+  SELECT * FROM pessoas WHERE dt_nast < '1950-01-01'
 )
 SELECT * FROM maiores WHERE nome LIKE 'A%';
 -- Evita reprocessar a subquery.
@@ -63,10 +66,11 @@ BEGIN
     RETURN 'Maior';
   END IF;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql STRICT;
 
-SELECT nome, maioridade(idade) FROM pessoas;
+SELECT nome, maioridade(EXTRACT(YEAR FROM AGE(dt_nast))::int) FROM pessoas;
 -- Encapsula lógica em função reutilizável.
+-- A idade vem de AGE(dt_nast). STRICT: sem data (NULL), o resultado também é NULL.
 ```
 
 ---
@@ -76,14 +80,28 @@ SELECT nome, maioridade(idade) FROM pessoas;
 Restringir linhas por usuário.
 
 ```sql
-ALTER TABLE salarios ENABLE ROW LEVEL SECURITY;
+DROP TABLE IF EXISTS salarios_seguros;
 
-CREATE POLICY apenas_meu_id
-ON salarios
+CREATE TABLE salarios_seguros AS
+SELECT * FROM salarios;
+
+ALTER TABLE salarios_seguros ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY apenas_meu_cpf
+ON salarios_seguros
 FOR SELECT
-USING (id = current_setting('app.user_id')::int);
+USING (cpf = current_setting('app.cpf')::bigint);
 -- Cada usuário só enxerga suas próprias linhas.
 ```
+
+> A tabela `salarios_seguros` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a de uma vez anterior, então
+> dá para refazer este roteiro quantas vezes quiser. Na primeira vez o `psql` avisa
+> `table "salarios_seguros" does not exist, skipping`: é normal.
+>
+> Um `SELECT` seu nessa tabela ainda traz **todas** as linhas: o usuário `sudoers` é
+> superusuário e dono da tabela, e o RLS não vale para ele. A regra vale para os
+> usuários comuns.
 
 ---
 
@@ -91,9 +109,32 @@ USING (id = current_setting('app.user_id')::int);
 
 Trabalhar com dados semiestruturados.
 
+Primeiro, crie uma tabela com uma coluna JSON:
+
+```sql
+DROP TABLE IF EXISTS pessoas_json;
+
+CREATE TABLE pessoas_json (
+    id SERIAL PRIMARY KEY,
+    dados JSONB
+);
+
+INSERT INTO pessoas_json (dados)
+VALUES
+    ('{"cpf": "32345678931", "cidade": "Recife", "email": "anne@email.com"}'),
+    ('{"cpf": "22345678922", "cidade": "São Paulo", "email": "edgar@email.com"}');
+```
+
+> A tabela `pessoas_json` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a de uma vez anterior, então
+> dá para refazer este roteiro quantas vezes quiser. Na primeira vez o `psql` avisa
+> `table "pessoas_json" does not exist, skipping`: é normal.
+
+Agora consulte:
+
 ```sql
 SELECT dados->>'cpf' AS cpf, dados->>'cidade' AS cidade
-FROM pessoas2;
+FROM pessoas_json;
 -- Extrai campos JSON armazenados em coluna.
 ```
 
@@ -105,10 +146,10 @@ FROM pessoas2;
 
 Como verificar o plano real de uma query?
 
-A) `EXPLAIN SELECT ...`
-B) `EXPLAIN ANALYZE SELECT ...`
-C) `SHOW PLAN SELECT ...`
-D) `DESCRIBE SELECT ...`
+A) `EXPLAIN SELECT * FROM pessoas;`
+B) `EXPLAIN ANALYZE SELECT * FROM pessoas;`
+C) `SHOW PLAN SELECT * FROM pessoas;`
+D) `DESCRIBE SELECT * FROM pessoas;`
 
 ✅ **Resposta:** B
 
@@ -116,33 +157,33 @@ D) `DESCRIBE SELECT ...`
 
 ### 2) Índice parcial
 
-Qual comando cria índice só para salários maiores que 3000?
+Qual comando cria índice só para salários maiores que 900?
 
 A)
 
 ```sql
-CREATE INDEX idx_salario
-ON salarios(salario > 3000);
+CREATE INDEX IF NOT EXISTS idx_salario
+ON salarios(salario > 900);
 ```
 
 B)
 
 ```sql
-CREATE INDEX idx_salario_maior_3000
+CREATE INDEX IF NOT EXISTS idx_salario_maior_900
 ON salarios(salario)
-WHERE salario > 3000;
+WHERE salario > 900;
 ```
 
 C)
 
 ```sql
-CREATE PARTIAL INDEX idx_salario ON salarios WHERE salario > 3000;
+CREATE PARTIAL INDEX IF NOT EXISTS idx_salario ON salarios WHERE salario > 900;
 ```
 
 D)
 
 ```sql
-INDEX salarios ON salario WHERE salario > 3000;
+INDEX salarios ON salario WHERE salario > 900;
 ```
 
 ✅ **Resposta:** B
@@ -153,10 +194,10 @@ INDEX salarios ON salario WHERE salario > 3000;
 
 Como garantir que uma subquery seja avaliada só uma vez?
 
-A) `WITH IMMUTABLE ...`
-B) `WITH MATERIALIZED ...`
-C) `WITH FIXED ...`
-D) `WITH ONCE ...`
+A) `WITH p AS IMMUTABLE (SELECT * FROM pessoas) SELECT nome FROM p;`
+B) `WITH p AS MATERIALIZED (SELECT * FROM pessoas) SELECT nome FROM p;`
+C) `WITH p AS FIXED (SELECT * FROM pessoas) SELECT nome FROM p;`
+D) `WITH p AS ONCE (SELECT * FROM pessoas) SELECT nome FROM p;`
 
 ✅ **Resposta:** B
 
@@ -169,7 +210,7 @@ Qual comando define corretamente uma função que retorna "Par" ou "Ímpar"?
 A)
 
 ```sql
-CREATE FUNCTION par_impar(n int) RETURNS text AS $$
+CREATE OR REPLACE FUNCTION par_impar(n int) RETURNS text AS $$
   SELECT CASE WHEN n % 2 = 0 THEN 'Par' ELSE 'Ímpar' END;
 $$ LANGUAGE sql;
 ```
@@ -177,7 +218,7 @@ $$ LANGUAGE sql;
 B)
 
 ```sql
-CREATE FUNCTION par_impar(n int) RETURNS text
+CREATE OR REPLACE FUNCTION par_impar(n int) RETURNS text
 BEGIN
   IF n % 2 = 0 RETURN 'Par'; ELSE RETURN 'Ímpar';
 END;
@@ -186,13 +227,13 @@ END;
 C)
 
 ```sql
-CREATE FUNCTION par_impar RETURNS text AS 'SELECT ...';
+CREATE OR REPLACE FUNCTION par_impar RETURNS text AS 'SELECT ...';
 ```
 
 D)
 
 ```sql
-CREATE PROCEDURE par_impar(n int) LANGUAGE sql;
+CREATE OR REPLACE PROCEDURE par_impar(n int) LANGUAGE sql;
 ```
 
 ✅ **Resposta:** A
@@ -203,10 +244,10 @@ CREATE PROCEDURE par_impar(n int) LANGUAGE sql;
 
 Qual comando ativa Row Level Security em uma tabela?
 
-A) `GRANT RLS ON salarios;`
-B) `ALTER TABLE salarios ENABLE RLS;`
-C) `ALTER TABLE salarios ENABLE ROW LEVEL SECURITY;`
-D) `SET RLS ON salarios;`
+A) `GRANT RLS ON salarios_seguros;`
+B) `ALTER TABLE salarios_seguros ENABLE RLS;`
+C) `ALTER TABLE salarios_seguros ENABLE ROW LEVEL SECURITY;`
+D) `SET RLS ON salarios_seguros;`
 
 ✅ **Resposta:** C
 
@@ -214,14 +255,16 @@ D) `SET RLS ON salarios;`
 
 ### 6) Consultas em JSON
 
-Qual consulta extrai corretamente o campo `email` de uma coluna JSON chamada `dados`?
+Qual consulta extrai, **como texto**, o campo `email` de uma coluna JSON chamada `dados`?
 
-A) `SELECT dados.email FROM pessoas2;`
-B) `SELECT dados->'email' FROM pessoas2;`
-C) `SELECT dados->>'email' FROM pessoas2;`
-D) `SELECT email(dados) FROM pessoas2;`
+A) `SELECT dados.email FROM pessoas_json;`
+B) `SELECT dados->'email' FROM pessoas_json;`
+C) `SELECT dados->>'email' FROM pessoas_json;`
+D) `SELECT email(dados) FROM pessoas_json;`
 
 ✅ **Resposta:** C
+
+> *Nota:* B também roda, mas devolve o valor como JSON, entre aspas duplas.
 
 ---
 

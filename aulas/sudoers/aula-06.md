@@ -10,9 +10,9 @@ Aqui o foco é **como o INSERT se conecta a pipelines de dados complexos**, gara
 Em arquiteturas modernas, os dados não estão em um único lugar.  
 O mesmo `INSERT` pode ser orquestrado entre **AWS, Azure, GCP** e Data Lakes.  
 
-Exemplo prático com Databricks (Delta Lake em multicloud):
+Exemplo prático com Databricks (Delta Lake em multicloud). É de outra ferramenta, só para ler: não roda no PostgreSQL do curso.
 
-```sql
+```text
 INSERT INTO delta.`s3://datalake-sudoers/bronze/clientes`
 SELECT * FROM kafka_stream WHERE evento = 'insert';
 ```
@@ -51,6 +51,15 @@ No nível Sudoers, **cada INSERT precisa ser rastreável**:
 Exemplo com auditoria automática:
 
 ```sql
+DROP TABLE IF EXISTS clientes, clientes_audit CASCADE;
+
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT
+);
+
 CREATE TABLE clientes_audit (
     id SERIAL,
     cliente_id INT,
@@ -59,7 +68,7 @@ CREATE TABLE clientes_audit (
     inserido_em TIMESTAMP DEFAULT NOW()
 );
 
--- Trigger que audita inserts
+-- Trigger que audita inserts (executa sozinho a cada linha inserida)
 CREATE OR REPLACE FUNCTION log_inserts()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -75,6 +84,21 @@ FOR EACH ROW
 EXECUTE FUNCTION log_inserts();
 ```
 
+> As tabelas `clientes` e `clientes_audit` **não vêm com o banco**: elas são criadas aqui,
+> para você praticar sem mexer nas tabelas do curso. O `DROP TABLE ... CASCADE` apaga as
+> de uma aula anterior e o que dependia delas, então dá para refazer este roteiro quantas
+> vezes quiser. Na primeira vez o `psql` avisa `table "clientes" does not exist, skipping`:
+> é normal.
+
+Insira um cliente e veja a auditoria:
+
+```sql
+INSERT INTO clientes (nome, email, idade)
+VALUES ('Maria Silva', 'maria@email.com', 28);
+
+SELECT cliente_id, acao, origem FROM clientes_audit;
+```
+
 👉 Assim, cada inserção é registrada para **auditoria e compliance**.  
 
 ---
@@ -84,9 +108,26 @@ EXECUTE FUNCTION log_inserts();
 Em pipelines críticos, **reprocessar não pode gerar duplicatas**.  
 Soluções:  
 - **Chaves naturais** + `ON CONFLICT DO NOTHING`.  
-- **Deduplicação automática** via **MERGE** (Delta Lake, BigQuery).  
+- **Deduplicação automática** via **MERGE** (Delta Lake, BigQuery e PostgreSQL 15 em diante).  
 
-Exemplo em Delta Lake:
+Primeiro, crie a `staging_clientes`, com uma cliente que já existe e uma nova:
+
+```sql
+DROP TABLE IF EXISTS staging_clientes;
+
+CREATE TABLE staging_clientes (
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT
+);
+
+INSERT INTO staging_clientes (nome, email, idade)
+VALUES
+    ('Maria Silva', 'maria@email.com', 28),
+    ('Ana Costa', 'ana@email.com', 25);
+```
+
+Exemplo com a mesma sintaxe do Delta Lake, rodando no PostgreSQL:
 
 ```sql
 MERGE INTO clientes AS destino
@@ -96,7 +137,8 @@ WHEN NOT MATCHED THEN
   INSERT (nome, email, idade) VALUES (origem.nome, origem.email, origem.idade);
 ```
 
-👉 Garante que cada cliente seja inserido **apenas uma vez**.  
+👉 Garante que cada cliente seja inserido **apenas uma vez**. O `psql` responde `MERGE 1`:
+só Ana entrou. Repita o `MERGE` e a resposta é `MERGE 0`.  
 
 ---
 
