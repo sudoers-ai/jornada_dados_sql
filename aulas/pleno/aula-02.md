@@ -1,7 +1,7 @@
 # Aula 2 – SQL Intermediário (JOINs na prática)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`
+Tabelas: `pessoas`, `salarios`, `notas`
 
 ---
 
@@ -13,7 +13,7 @@ Simplifica o código, especialmente em joins longos.
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas AS p
-INNER JOIN salarios AS s ON p.id = s.id;
+INNER JOIN salarios AS s ON p.cpf = s.cpf;
 -- "p" e "s" são apelidos para escrever menos.
 ````
 
@@ -28,30 +28,32 @@ INNER JOIN salarios AS s ON p.id = s.id;
 -- Filtro no ON
 SELECT p.nome, s.salario
 FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id AND s.salario > 3000;
+LEFT JOIN salarios s ON p.cpf = s.cpf AND s.salario > 1000;
 
 -- Filtro no WHERE
 SELECT p.nome, s.salario
 FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id
-WHERE s.salario > 3000;
+LEFT JOIN salarios s ON p.cpf = s.cpf
+WHERE s.salario > 1000;
 ```
 
-> Diferença: no ON, pessoas sem salário continuam aparecendo (salario NULL).
-> No WHERE, elimina quem não tem salário.
+> Diferença: no ON, todas as pessoas continuam aparecendo (quem não passa no filtro fica
+> com salario NULL).
+> No WHERE, elimina quem não tem salário ou não passa no filtro.
 
 ---
 
 ### 3) JOIN de 3 tabelas
 
-Exemplo combinando `pessoas`, `salarios` e `pessoas2`.
+Exemplo combinando `pessoas`, `salarios` e `notas`.
 
 ```sql
-SELECT p.nome, s.salario, p2.endereco
+SELECT p.nome, s.salario, n.tentativa1
 FROM pessoas p
-INNER JOIN salarios s ON p.id = s.id
-INNER JOIN pessoas2 p2 ON p.id = p2.id;
--- Junta dados de 3 tabelas pela coluna id.
+INNER JOIN salarios s ON p.cpf = s.cpf
+INNER JOIN notas n ON p.cpf = n.cpf;
+-- Junta dados de 3 tabelas pela coluna cpf.
+-- Cada pessoa aparece uma vez por nota; só duas pessoas têm salário e notas.
 ```
 
 ---
@@ -64,8 +66,8 @@ Une tabelas automaticamente pelas colunas de mesmo nome.
 ```sql
 SELECT * 
 FROM pessoas
-NATURAL JOIN pessoas2;
--- Une pelas colunas com o mesmo nome (ex.: id).
+NATURAL JOIN salarios;
+-- Une pelas colunas com o mesmo nome (aqui, só cpf).
 ```
 
 ---
@@ -81,7 +83,7 @@ A)
 ```sql
 SELECT nome, salario
 FROM pessoas p
-JOIN salarios s ON pessoas.id = salarios.id;
+JOIN salarios s ON pessoas.cpf = salarios.cpf;
 ```
 
 B)
@@ -89,7 +91,7 @@ B)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-JOIN salarios s ON p.id = s.id;
+JOIN salarios s ON p.cpf = s.cpf;
 ```
 
 C)
@@ -103,7 +105,7 @@ D)
 
 ```sql
 SELECT nome, salario
-FROM p JOIN s ON id = id;
+FROM p JOIN s ON cpf = cpf;
 ```
 
 ✅ **Resposta:** B
@@ -119,7 +121,7 @@ A)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id AND s.salario > 3000;
+LEFT JOIN salarios s ON p.cpf = s.cpf AND s.salario > 1000;
 ```
 
 B)
@@ -127,8 +129,8 @@ B)
 ```sql
 SELECT p.nome, s.salario
 FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id
-WHERE s.salario > 3000;
+LEFT JOIN salarios s ON p.cpf = s.cpf
+WHERE s.salario > 1000;
 ```
 
 C) Ambas consultas mantêm todas as pessoas.
@@ -140,36 +142,36 @@ D) Nenhuma das duas mantém pessoas sem salário.
 
 ### 3) JOIN com 3 tabelas
 
-Qual consulta combina corretamente pessoas, salários e pessoas2?
+Qual consulta combina corretamente pessoas, salários e notas?
 
 A)
 
 ```sql
-SELECT p.nome, s.salario, p2.endereco
+SELECT p.nome, s.salario, n.tentativa1
 FROM pessoas p
-JOIN salarios s ON p.id = s.id
-JOIN pessoas2 p2 ON p.id = p2.id;
+JOIN salarios s ON p.cpf = s.cpf
+JOIN notas n ON p.cpf = n.cpf;
 ```
 
 B)
 
 ```sql
-SELECT nome, salario, endereco
-FROM pessoas, salarios, pessoas2;
+SELECT nome, salario, tentativa1
+FROM pessoas, salarios, notas;
 ```
 
 C)
 
 ```sql
-SELECT nome, salario, endereco
+SELECT nome, salario, tentativa1
 FROM pessoas p
-JOIN salarios s, pessoas2 p2;
+JOIN salarios s, notas n;
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas p JOIN salarios s JOIN pessoas2 p2;
+SELECT * FROM pessoas p JOIN salarios s JOIN notas n;
 ```
 
 ✅ **Resposta:** A

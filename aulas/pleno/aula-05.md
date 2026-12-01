@@ -1,6 +1,6 @@
-👉 Aqui o foco é sair do básico e trazer:
+Nesta aula:
 
-* **Operadores de comparação** (`=`, `<>`, `!=`, `BETWEEN`, `IN`, `IS NULL`, `IS NOT NULL`)
+* **Operadores de comparação** (`BETWEEN`, `IN`, `IS NULL`, `IS NOT NULL`)
 * **Ordenações múltiplas** (`ORDER BY coluna1, coluna2`)
 * **Aliases em ORDER BY** (ordenar por colunas derivadas)
 * **Expressões condicionais no WHERE** (com `CASE`)
@@ -11,7 +11,7 @@
 # Aula 5 – SQL Intermediário (WHERE e ORDER BY na prática)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`, `datas`
+Tabelas: `pessoas`, `notas`
 
 ---
 
@@ -20,13 +20,13 @@ Tabelas: `pessoas`, `salarios`, `notas`, `datas`
 ### 1) Comparações avançadas
 ```sql
 SELECT * FROM pessoas
-WHERE idade BETWEEN 20 AND 30;
--- Idades entre 20 e 30, inclusive.
+WHERE dt_nast BETWEEN '1980-01-01' AND '2000-12-31';
+-- Nascidos entre 01/01/1980 e 31/12/2000, inclusive.
 ````
 
 ```sql
 SELECT * FROM pessoas
-WHERE nome IN ('Ana','Bruno','Carlos');
+WHERE nome IN ('Anne Frank','Edward VII','Sidney');
 -- Verifica se o valor está em uma lista.
 ```
 
@@ -35,15 +35,15 @@ WHERE nome IN ('Ana','Bruno','Carlos');
 ### 2) Trabalhando com NULL
 
 ```sql
-SELECT * FROM pessoas2
-WHERE endereco IS NULL;
--- Filtra registros sem endereço.
+SELECT * FROM pessoas
+WHERE dt_nast IS NULL;
+-- Filtra registros sem data de nascimento.
 ```
 
 ```sql
-SELECT * FROM pessoas2
-WHERE endereco IS NOT NULL;
--- Filtra registros com endereço informado.
+SELECT * FROM pessoas
+WHERE dt_nast IS NOT NULL;
+-- Filtra registros com data de nascimento informada.
 ```
 
 ---
@@ -51,10 +51,11 @@ WHERE endereco IS NOT NULL;
 ### 3) Múltiplas ordenações
 
 ```sql
-SELECT nome, idade FROM pessoas
-ORDER BY idade DESC, nome ASC;
--- Ordena primeiro pela idade (maior → menor),
+SELECT nome, dt_nast FROM pessoas
+ORDER BY dt_nast ASC, nome ASC;
+-- Ordena primeiro pela data (mais antiga → mais recente: do mais velho ao mais novo),
 -- e em caso de empate, pelo nome (A → Z).
+-- Quem está sem data (NULL) fica no fim, em ordem de nome.
 ```
 
 ---
@@ -62,10 +63,11 @@ ORDER BY idade DESC, nome ASC;
 ### 4) ORDER BY usando alias
 
 ```sql
-SELECT nome, (nota1+nota2)/2 AS media
+SELECT cpf, (tentativa1 + tentativa2) / 2.0 AS media
 FROM notas
 ORDER BY media DESC;
 -- Ordena por uma coluna derivada.
+-- No DESC, as médias vazias (NULL: falta uma das notas) aparecem primeiro.
 ```
 
 ---
@@ -75,10 +77,12 @@ ORDER BY media DESC;
 ```sql
 SELECT * FROM pessoas
 WHERE CASE 
-        WHEN idade < 18 THEN 'Menor'
+        WHEN dt_nast IS NULL THEN 'Sem data'
+        WHEN EXTRACT(YEAR FROM AGE(dt_nast)) < 18 THEN 'Menor'
         ELSE 'Maior'
       END = 'Maior';
 -- Filtra somente os maiores de idade.
+-- Sem o primeiro WHEN, quem não tem data cairia no ELSE e entraria como 'Maior'.
 ```
 
 ---
@@ -87,18 +91,18 @@ WHERE CASE
 
 ### 1) BETWEEN
 
-Qual consulta retorna pessoas entre 25 e 40 anos?
+Qual consulta retorna pessoas nascidas de 1980 a 2000?
 
 A)
 
 ```sql
-SELECT * FROM pessoas WHERE idade >= 25 AND idade <= 40;
+SELECT * FROM pessoas WHERE dt_nast >= '1980-01-01' AND dt_nast <= '2000-12-31';
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas WHERE idade BETWEEN 25 AND 40;
+SELECT * FROM pessoas WHERE dt_nast BETWEEN '1980-01-01' AND '2000-12-31';
 ```
 
 C) Ambas A e B.
@@ -110,30 +114,30 @@ D) Nenhuma das duas.
 
 ### 2) IN
 
-Como retornar apenas pessoas chamadas Ana, Bruno ou Carlos?
+Como retornar apenas pessoas chamadas Anne Frank, Edward VII ou Sidney?
 
 A)
 
 ```sql
-SELECT * FROM pessoas WHERE nome IN ('Ana','Bruno','Carlos');
+SELECT * FROM pessoas WHERE nome IN ('Anne Frank','Edward VII','Sidney');
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas WHERE nome = 'Ana' OR 'Bruno' OR 'Carlos';
+SELECT * FROM pessoas WHERE nome = 'Anne Frank' OR 'Edward VII' OR 'Sidney';
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas WHERE nome LIKE 'Ana|Bruno|Carlos';
+SELECT * FROM pessoas WHERE nome LIKE 'Anne Frank|Edward VII|Sidney';
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas WHERE nome HAS ('Ana','Bruno','Carlos');
+SELECT * FROM pessoas WHERE nome HAS ('Anne Frank','Edward VII','Sidney');
 ```
 
 ✅ **Resposta:** A
@@ -142,30 +146,30 @@ SELECT * FROM pessoas WHERE nome HAS ('Ana','Bruno','Carlos');
 
 ### 3) NULL
 
-Qual consulta lista pessoas sem endereço?
+Qual consulta lista pessoas sem data de nascimento?
 
 A)
 
 ```sql
-SELECT * FROM pessoas2 WHERE endereco = NULL;
+SELECT * FROM pessoas WHERE dt_nast = NULL;
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas2 WHERE endereco IS NULL;
+SELECT * FROM pessoas WHERE dt_nast IS NULL;
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas2 WHERE endereco == NULL;
+SELECT * FROM pessoas WHERE dt_nast == NULL;
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas2 WHERE endereco LIKE NULL;
+SELECT * FROM pessoas WHERE dt_nast LIKE NULL;
 ```
 
 ✅ **Resposta:** B
@@ -179,25 +183,25 @@ Como ordenar do mais velho para o mais novo, e em caso de empate pelo nome?
 A)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade DESC, nome ASC;
+SELECT nome, dt_nast FROM pessoas ORDER BY dt_nast ASC, nome ASC;
 ```
 
 B)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY idade, nome;
+SELECT nome, dt_nast FROM pessoas ORDER BY dt_nast DESC, nome ASC;
 ```
 
 C)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY nome, idade;
+SELECT nome, dt_nast FROM pessoas ORDER BY nome, dt_nast;
 ```
 
 D)
 
 ```sql
-SELECT nome, idade FROM pessoas SORT BY idade DESC, nome ASC;
+SELECT nome, dt_nast FROM pessoas SORT BY dt_nast ASC, nome ASC;
 ```
 
 ✅ **Resposta:** A
@@ -211,13 +215,13 @@ Como ordenar alunos pela média de notas, da maior para a menor?
 A)
 
 ```sql
-SELECT nome, (nota1+nota2)/2 AS media FROM notas ORDER BY media DESC;
+SELECT cpf, (tentativa1 + tentativa2) / 2.0 AS media FROM notas ORDER BY media DESC;
 ```
 
 B)
 
 ```sql
-SELECT nome, (nota1+nota2)/2 AS media FROM notas ORDER BY (nota1+nota2)/2 DESC;
+SELECT cpf, (tentativa1 + tentativa2) / 2.0 AS media FROM notas ORDER BY (tentativa1 + tentativa2) / 2.0 DESC;
 ```
 
 C) Ambas A e B funcionam.

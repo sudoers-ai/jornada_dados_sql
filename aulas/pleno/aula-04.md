@@ -1,8 +1,8 @@
-👉 Foco aqui:
+Nesta aula:
 
-* Funções matemáticas (`ROUND`, `CEIL`, `FLOOR`, `POWER`, `MOD`)
+* Funções matemáticas (`ROUND`, `CEIL`, `FLOOR`, `POWER`)
 * Operadores booleanos combinados (`AND`, `OR`, `NOT`) em condições mais complexas
-* Operadores de comparação (`=`, `<>`, `BETWEEN`, `IN`)
+* Operadores de comparação (`BETWEEN`, `IN`)
 * Concatenação + `CASE` para personalizar resultados
 * Uso prático em filtros e projeções
 
@@ -11,7 +11,7 @@
 # Aula 4 – SQL Intermediário (Operadores na Prática)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`
+Tabelas: `pessoas`, `salarios`
 
 ---
 
@@ -19,9 +19,9 @@ Tabelas: `pessoas`, `salarios`, `notas`
 
 ### 1) Arredondamento
 ```sql
-SELECT id, ROUND(salario, 2) AS salario_arredondado
+SELECT cpf, ROUND(salario, 1) AS salario_arredondado
 FROM salarios;
--- Arredonda salário para 2 casas decimais.
+-- Arredonda salário para 1 casa decimal (na tabela, ele tem 2).
 ````
 
 ---
@@ -29,7 +29,7 @@ FROM salarios;
 ### 2) Funções matemáticas
 
 ```sql
-SELECT id,
+SELECT cpf,
        CEIL(salario)   AS teto,
        FLOOR(salario)  AS piso,
        POWER(salario,2) AS ao_quadrado
@@ -45,13 +45,13 @@ FROM salarios;
 
 ```sql
 SELECT * FROM pessoas
-WHERE idade BETWEEN 18 AND 30;
--- Traz pessoas de 18 a 30 anos.
+WHERE dt_nast BETWEEN '1980-01-01' AND '2000-12-31';
+-- Traz pessoas nascidas de 1980 a 2000.
 ```
 
 ```sql
 SELECT * FROM pessoas
-WHERE nome IN ('Ana','Bruno','Carlos');
+WHERE nome IN ('Anne Frank','Edward VII','Sidney');
 -- Filtro com múltiplos valores.
 ```
 
@@ -61,8 +61,8 @@ WHERE nome IN ('Ana','Bruno','Carlos');
 
 ```sql
 SELECT * FROM pessoas
-WHERE (idade > 18 AND idade < 60)
-  OR nome LIKE 'J%';
+WHERE (dt_nast > '1980-01-01' AND dt_nast < '2001-01-01')
+  OR nome LIKE 'E%';
 -- Combinações com parênteses.
 ```
 
@@ -71,15 +71,18 @@ WHERE (idade > 18 AND idade < 60)
 ### 5) Concatenação com CASE
 
 ```sql
-SELECT nome || ' tem idade de ' || idade || ' anos, categoria: ' ||
+SELECT nome || ' tem idade de ' || EXTRACT(YEAR FROM AGE(dt_nast)) || ' anos, categoria: ' ||
        CASE
-         WHEN idade < 18 THEN 'Menor'
-         WHEN idade BETWEEN 18 AND 59 THEN 'Adulto'
+         WHEN EXTRACT(YEAR FROM AGE(dt_nast)) < 18 THEN 'Menor'
+         WHEN EXTRACT(YEAR FROM AGE(dt_nast)) BETWEEN 18 AND 59 THEN 'Adulto'
          ELSE 'Sênior'
        END AS descricao
 FROM pessoas;
 -- Usa operadores e CASE para enriquecer a saída.
 ```
+
+> `AGE(dt_nast)` calcula o tempo da data de nascimento até hoje, e `EXTRACT(YEAR FROM ...)`
+> pega os anos. Quem está sem data aparece com a frase vazia: texto + `NULL` = `NULL`.
 
 ---
 
@@ -103,41 +106,41 @@ D) `SELECT CEIL(salario,2) FROM salarios;`
 Como calcular o quadrado do salário?
 
 A) `SELECT POWER(salario,2) FROM salarios;`
-B) `SELECT salario^2 FROM salarios;`
+B) `SELECT salario * 2 FROM salarios;`
 C) `SELECT EXP(salario,2) FROM salarios;`
 D) `SELECT salario**2 FROM salarios;`
 
 ✅ **Resposta:** A
-(*Obs:* em PostgreSQL, `^` e `**` também funcionam, mas o padrão SQL é `POWER`.)
+(*Obs:* em PostgreSQL, `salario ^ 2` também funciona, mas o padrão SQL é `POWER`. O operador `**` não existe.)
 
 ---
 
-### 3) Intervalo de idades
+### 3) Intervalo de datas
 
-Qual consulta lista pessoas de 20 a 40 anos?
+Qual consulta lista pessoas nascidas de 1980 a 2000?
 
 A)
 
 ```sql
-SELECT * FROM pessoas WHERE idade = 20 AND idade = 40;
+SELECT * FROM pessoas WHERE dt_nast = '1980-01-01' AND dt_nast = '2000-12-31';
 ```
 
 B)
 
 ```sql
-SELECT * FROM pessoas WHERE idade BETWEEN 20 AND 40;
+SELECT * FROM pessoas WHERE dt_nast BETWEEN '1980-01-01' AND '2000-12-31';
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas WHERE idade > 20 OR idade < 40;
+SELECT * FROM pessoas WHERE dt_nast > '1980-01-01' OR dt_nast < '2000-12-31';
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas WHERE idade IN (20,40);
+SELECT * FROM pessoas WHERE dt_nast IN ('1980-01-01','2000-12-31');
 ```
 
 ✅ **Resposta:** B
@@ -146,34 +149,34 @@ SELECT * FROM pessoas WHERE idade IN (20,40);
 
 ### 4) Condição booleana
 
-Qual consulta traz pessoas maiores de 18 **ou** cujo nome começa com "M"?
+Qual consulta traz pessoas nascidas depois de 1990 **ou** cujo nome começa com "E"?
 
 A)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE idade > 18 OR nome LIKE 'M%';
+WHERE dt_nast > '1990-12-31' OR nome LIKE 'E%';
 ```
 
 B)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE idade > 18 AND nome LIKE 'M%';
+WHERE dt_nast > '1990-12-31' AND nome LIKE 'E%';
 ```
 
 C)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE NOT idade > 18;
+WHERE NOT dt_nast > '1990-12-31';
 ```
 
 D)
 
 ```sql
 SELECT * FROM pessoas 
-WHERE idade > 18 AND NOT nome LIKE 'M%';
+WHERE dt_nast > '1990-12-31' AND NOT nome LIKE 'E%';
 ```
 
 ✅ **Resposta:** A
@@ -182,14 +185,14 @@ WHERE idade > 18 AND NOT nome LIKE 'M%';
 
 ### 5) Concatenação com CASE
 
-Qual consulta gera frases como `"Ana tem idade de 25 anos, categoria: Adulto"`?
+Qual consulta gera frases no formato `"<nome> tem idade de <idade> anos, categoria: <categoria>"`?
 
 A)
 
 ```sql
-SELECT nome || ' tem idade de ' || idade || ' anos, categoria: ' ||
-CASE WHEN idade < 18 THEN 'Menor'
-     WHEN idade BETWEEN 18 AND 59 THEN 'Adulto'
+SELECT nome || ' tem idade de ' || EXTRACT(YEAR FROM AGE(dt_nast)) || ' anos, categoria: ' ||
+CASE WHEN EXTRACT(YEAR FROM AGE(dt_nast)) < 18 THEN 'Menor'
+     WHEN EXTRACT(YEAR FROM AGE(dt_nast)) BETWEEN 18 AND 59 THEN 'Adulto'
      ELSE 'Sênior'
 END
 FROM pessoas;
@@ -198,19 +201,19 @@ FROM pessoas;
 B)
 
 ```sql
-SELECT CONCAT(nome, idade, categoria) FROM pessoas;
+SELECT CONCAT(nome, dt_nast, categoria) FROM pessoas;
 ```
 
 C)
 
 ```sql
-SELECT nome + idade + ' anos' FROM pessoas;
+SELECT nome + dt_nast + ' anos' FROM pessoas;
 ```
 
 D)
 
 ```sql
-SELECT nome & idade & ' anos' FROM pessoas;
+SELECT nome & dt_nast & ' anos' FROM pessoas;
 ```
 
 ✅ **Resposta:** A
