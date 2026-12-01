@@ -1,42 +1,44 @@
+# Aula 1 – SQL Especialista (CTEs Recursivas, Janela e Regex)
+
+Banco: **liga_sudoers**  
+Tabelas: `pessoas`, `salarios`
+
 👉 Foco do especialista:
 
 * **Subqueries correlacionadas** (dependem da linha externa)
 * **CTEs recursivas**
-* **Window functions** (`ROW_NUMBER`, `RANK`, `LAG`, `LEAD`)
-* **Expressões regulares (`~`, `~*`)**
-* **Funções avançadas de datas (`AGE`, `EXTRACT`, `DATE_TRUNC`)**
-* **Manipulação condicional complexa (CASE dentro de window functions, por ex.)**
-
-# Aula 1 – SQL Especialista (CTEs Recursivas, Janela e Regex)
-
-Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`, `pares`, `impares`, `datas`
+* **Window functions** (`ROW_NUMBER`, `LAG`)
+* **Expressões regulares (`~`)**
+* **Funções de datas (`AGE`)**
 
 ---
 
 ## 🔧 Comandos mostrados (comentados)
 
 ### 1) Subquery correlacionada
-Comparar cada salário com a média de todos os salários.
+Comparar cada salário com a média do seu próprio departamento.
 
 ```sql
-SELECT s.id, s.salario
+SELECT s.cpf, s.depart, s.salario
 FROM salarios s
-WHERE s.salario > (SELECT AVG(s2.salario) FROM salarios s2);
--- Só retorna salários acima da média.
+WHERE s.salario > (SELECT AVG(s2.salario) FROM salarios s2
+                   WHERE s2.depart = s.depart);
+-- Só retorna salários acima da média do departamento.
+-- É correlacionada porque a subquery usa s.depart, da linha externa.
 ````
 
 ---
 
 ### 2) Window function – ranking
 
-Numerar pessoas pela idade.
+Numerar pessoas pela data de nascimento.
 
 ```sql
-SELECT nome, idade,
-       ROW_NUMBER() OVER (ORDER BY idade DESC) AS posicao
+SELECT nome, dt_nast,
+       ROW_NUMBER() OVER (ORDER BY dt_nast) AS posicao
 FROM pessoas;
--- Cria ranking de idade, do mais velho ao mais novo.
+-- Cria ranking de idade, do mais velho (data mais antiga) ao mais novo.
+-- Quem está sem data (NULL) fica nas últimas posições.
 ```
 
 ---
@@ -46,11 +48,12 @@ FROM pessoas;
 Comparar cada salário com o anterior.
 
 ```sql
-SELECT id, salario,
+SELECT cpf, salario,
        LAG(salario) OVER (ORDER BY salario) AS salario_anterior,
        salario - LAG(salario) OVER (ORDER BY salario) AS diferenca
 FROM salarios;
 -- Mostra diferença de cada salário para o anterior.
+-- O menor salário não tem anterior: fica NULL.
 ```
 
 ---
@@ -73,11 +76,11 @@ SELECT * FROM numeros;
 
 ### 5) Regex em WHERE
 
-Encontrar nomes que começam com “A” e terminam com “o”.
+Encontrar nomes que começam com “A” e terminam com “r”.
 
 ```sql
 SELECT * FROM pessoas
-WHERE nome ~ '^A.*o$';
+WHERE nome ~ '^A.*r$';
 -- Usa regex: ^ = início, .* = qualquer coisa, $ = final.
 ```
 
@@ -88,7 +91,7 @@ WHERE nome ~ '^A.*o$';
 Calcular idade a partir de uma data de nascimento.
 
 ```sql
-SELECT nome, AGE(data_nascimento) AS idade
+SELECT nome, AGE(dt_nast) AS idade
 FROM pessoas;
 -- AGE retorna intervalo entre data de nascimento e hoje.
 ```
@@ -139,27 +142,27 @@ Qual comando gera um ranking do mais velho para o mais novo?
 A)
 
 ```sql
-SELECT nome, idade,
-       ROW_NUMBER() OVER (ORDER BY idade DESC) AS posicao
+SELECT nome, dt_nast,
+       ROW_NUMBER() OVER (ORDER BY dt_nast) AS posicao
 FROM pessoas;
 ```
 
 B)
 
 ```sql
-SELECT nome, idade, RANK(idade) FROM pessoas;
+SELECT nome, dt_nast, RANK(dt_nast) FROM pessoas;
 ```
 
 C)
 
 ```sql
-SELECT nome, idade, POSITION(idade) OVER() FROM pessoas;
+SELECT nome, dt_nast, POSITION(dt_nast) OVER() FROM pessoas;
 ```
 
 D)
 
 ```sql
-SELECT nome, idade, COUNT(*) OVER(idade) FROM pessoas;
+SELECT nome, dt_nast, COUNT(*) OVER(dt_nast) FROM pessoas;
 ```
 
 ✅ **Resposta:** A
@@ -173,7 +176,7 @@ Como calcular a diferença de cada salário para o anterior?
 A)
 
 ```sql
-SELECT id, salario,
+SELECT cpf, salario,
        salario - LAG(salario) OVER (ORDER BY salario) AS diff
 FROM salarios;
 ```
@@ -181,7 +184,7 @@ FROM salarios;
 B)
 
 ```sql
-SELECT id, salario,
+SELECT cpf, salario,
        salario - PREV(salario) OVER (ORDER BY salario) AS diff
 FROM salarios;
 ```
@@ -189,7 +192,7 @@ FROM salarios;
 C)
 
 ```sql
-SELECT id, salario,
+SELECT cpf, salario,
        DIFF(salario) OVER (ORDER BY salario) AS diff
 FROM salarios;
 ```
@@ -197,7 +200,7 @@ FROM salarios;
 D)
 
 ```sql
-SELECT id, salario,
+SELECT cpf, salario,
        LAG(salario) - salario OVER (ORDER BY salario) AS diff
 FROM salarios;
 ```
@@ -251,12 +254,12 @@ WITH RECURSIVE n AS (SELECT 1 TO 10) SELECT * FROM n;
 
 ### 5) Regex em nomes
 
-Como buscar nomes que começam com “A” e terminam com “o”?
+Como buscar nomes que começam com “A” e terminam com “r”?
 
-A) `SELECT * FROM pessoas WHERE nome ~ '^A.*o$';`
-B) `SELECT * FROM pessoas WHERE nome LIKE 'A%o';`
-C) `SELECT * FROM pessoas WHERE nome REGEX '^A.*o$';`
-D) `SELECT * FROM pessoas WHERE nome MATCHES '^A.*o$';`
+A) `SELECT * FROM pessoas WHERE nome ~ '^A.*r$';`
+B) `SELECT * FROM pessoas WHERE nome LIKE '^A.*r$';`
+C) `SELECT * FROM pessoas WHERE nome REGEX '^A.*r$';`
+D) `SELECT * FROM pessoas WHERE nome MATCHES '^A.*r$';`
 
 ✅ **Resposta:** A
 
@@ -269,20 +272,20 @@ Qual consulta usa a função `AGE` corretamente?
 A)
 
 ```sql
-SELECT nome, AGE(data_nascimento) AS idade
+SELECT nome, AGE(dt_nast) AS idade
 FROM pessoas;
 ```
 
 B)
 
 ```sql
-SELECT nome, DATE_PART('age', data_nascimento) FROM pessoas;
+SELECT nome, DATE_PART('age', dt_nast) FROM pessoas;
 ```
 
 C)
 
 ```sql
-SELECT nome, DATEDIFF(NOW(), data_nascimento) FROM pessoas;
+SELECT nome, DATEDIFF(NOW(), dt_nast) FROM pessoas;
 ```
 
 D)

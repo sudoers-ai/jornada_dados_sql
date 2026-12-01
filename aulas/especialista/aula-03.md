@@ -1,4 +1,7 @@
-Aqui a ideia é dar ao aluno consultas de **conjuntos mais sofisticadas**, mas ainda sem entrar no tuning hardcore.
+# Aula 3 – SQL Especialista (Operadores de Conjunto Avançados)
+
+Banco: **liga_sudoers**  
+Tabelas: `pessoas`, `salarios` e `cadastro_rh` (criada nesta aula)
 
 👉 Foco do Especialista:
 
@@ -9,25 +12,48 @@ Aqui a ideia é dar ao aluno consultas de **conjuntos mais sofisticadas**, mas a
 * **Exemplo prático de auditoria ou reconciliação de dados**
 
 ---
-# Aula 3 – SQL Especialista (Operadores de Conjunto Avançados)
-
-Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
-
----
 
 ## 🔧 Comandos mostrados (comentados)
+
+### Antes de começar: a tabela desta aula
+
+Uma segunda lista de pessoas, como se viesse de outro sistema, com algumas divergências:
+
+```sql
+DROP TABLE IF EXISTS cadastro_rh;
+
+CREATE TABLE cadastro_rh (
+    cpf BIGINT,
+    nome VARCHAR(100),
+    salario NUMERIC(10,2)
+);
+
+INSERT INTO cadastro_rh (cpf, nome, salario)
+VALUES
+    (12345678900, 'Administrador', 1001.15),
+    (32345678931, 'Anne Frank', 800.23),
+    (22345678922, 'Edgar A. Poe', 1009.06),  -- nome diferente
+    (3234567893, 'Edward VII', 950.00),      -- salário diferente
+    (55345678955, 'Clarice Nova', NULL);     -- só existe aqui, sem salário
+```
+
+> A tabela `cadastro_rh` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a que você criou antes, então dá
+> para refazer este roteiro quantas vezes quiser. Na primeira vez o `psql` avisa
+> `table "cadastro_rh" does not exist, skipping`: é normal.
+
+---
 
 ### 1) Combinação com parênteses
 Controlar ordem de avaliação explicitamente.
 
 ```sql
-(SELECT id FROM pessoas
+(SELECT cpf FROM pessoas
  INTERSECT
- SELECT id FROM pessoas2)
+ SELECT cpf FROM cadastro_rh)
 UNION
-(SELECT id FROM salarios);
--- Primeiro pega os ids comuns entre pessoas e pessoas2,
+(SELECT cpf FROM salarios);
+-- Primeiro pega os cpfs comuns entre pessoas e cadastro_rh,
 -- depois une com todos de salarios.
 ````
 
@@ -36,10 +62,11 @@ UNION
 ### 2) Comparação em múltiplas colunas
 
 ```sql
-SELECT id, nome FROM pessoas
+SELECT cpf, nome FROM pessoas
 EXCEPT
-SELECT id, nome FROM pessoas2;
--- Descobre divergências completas (id+nome).
+SELECT cpf, nome FROM cadastro_rh;
+-- Descobre divergências completas (cpf+nome): quem falta em cadastro_rh
+-- ou está lá com outro nome (procure Edgar Allan Poe).
 ```
 
 ---
@@ -48,19 +75,19 @@ SELECT id, nome FROM pessoas2;
 
 ```sql
 WITH ativos AS (
-  SELECT id FROM pessoas
+  SELECT cpf FROM pessoas
   UNION
-  SELECT id FROM pessoas2
+  SELECT cpf FROM cadastro_rh
 ),
 sem_salario AS (
-  SELECT id FROM ativos
+  SELECT cpf FROM ativos
   EXCEPT
-  SELECT id FROM salarios
+  SELECT cpf FROM salarios
 ),
 com_salario AS (
-  SELECT id FROM ativos
+  SELECT cpf FROM ativos
   INTERSECT
-  SELECT id FROM salarios
+  SELECT cpf FROM salarios
 )
 SELECT * FROM sem_salario
 UNION ALL
@@ -73,12 +100,12 @@ SELECT * FROM com_salario;
 ### 4) Auditoria prática
 
 ```sql
-SELECT id, salario
+SELECT cpf, salario
 FROM salarios
 EXCEPT
-SELECT id, salario
-FROM pessoas2;
--- Verifica inconsistências de cadastro entre salarios e pessoas2.
+SELECT cpf, salario
+FROM cadastro_rh;
+-- Verifica inconsistências de cadastro entre salarios e cadastro_rh.
 ```
 
 ---
@@ -86,13 +113,13 @@ FROM pessoas2;
 ### 5) Reconciliação entre tabelas
 
 ```sql
-SELECT 'Somente Pessoas' AS origem, id FROM pessoas
-EXCEPT
-SELECT 'Somente Pessoas' AS origem, id FROM salarios
+(SELECT 'Somente Pessoas' AS origem, cpf FROM pessoas
+ EXCEPT
+ SELECT 'Somente Pessoas' AS origem, cpf FROM cadastro_rh)
 UNION ALL
-SELECT 'Somente Salarios' AS origem, id FROM salarios
-EXCEPT
-SELECT 'Somente Salarios' AS origem, id FROM pessoas;
+(SELECT 'Somente Cadastro RH' AS origem, cpf FROM cadastro_rh
+ EXCEPT
+ SELECT 'Somente Cadastro RH' AS origem, cpf FROM pessoas);
 -- Mostra quem está só em uma das tabelas.
 ```
 
@@ -105,11 +132,11 @@ SELECT 'Somente Salarios' AS origem, id FROM pessoas;
 O que acontece nesta query?
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 UNION
-SELECT id FROM pessoas2
+SELECT cpf FROM cadastro_rh
 INTERSECT
-SELECT id FROM salarios;
+SELECT cpf FROM salarios;
 ```
 
 A) Executa UNION primeiro.
@@ -123,22 +150,22 @@ D) Ordem depende do otimizador.
 
 ### 2) Diferença em múltiplas colunas
 
-Qual consulta retorna quem está em `pessoas` mas não em `pessoas2`, considerando id e nome?
+Qual consulta retorna quem está em `pessoas` mas não em `cadastro_rh`, considerando cpf e nome?
 
 A)
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 EXCEPT
-SELECT id FROM pessoas2;
+SELECT cpf FROM cadastro_rh;
 ```
 
 B)
 
 ```sql
-SELECT id, nome FROM pessoas
+SELECT cpf, nome FROM pessoas
 EXCEPT
-SELECT id, nome FROM pessoas2;
+SELECT cpf, nome FROM cadastro_rh;
 ```
 
 C)
@@ -146,15 +173,15 @@ C)
 ```sql
 SELECT nome FROM pessoas
 EXCEPT
-SELECT nome FROM pessoas2;
+SELECT nome FROM cadastro_rh;
 ```
 
 D)
 
 ```sql
-SELECT id, nome FROM pessoas
+SELECT cpf, nome FROM pessoas
 INTERSECT
-SELECT id, nome FROM pessoas2;
+SELECT cpf, nome FROM cadastro_rh;
 ```
 
 ✅ **Resposta:** B
@@ -163,20 +190,20 @@ SELECT id, nome FROM pessoas2;
 
 ### 3) CTE com múltiplas operações
 
-Qual consulta retorna IDs de ativos sem salário?
+Os ativos são as pessoas de `pessoas` mais as de `cadastro_rh`. Qual consulta retorna os CPFs de ativos que não estão em `salarios`?
 
 A)
 
 ```sql
 WITH ativos AS (
-  SELECT id FROM pessoas
+  SELECT cpf FROM pessoas
   UNION
-  SELECT id FROM pessoas2
+  SELECT cpf FROM cadastro_rh
 ),
 sem_salario AS (
-  SELECT id FROM ativos
+  SELECT cpf FROM ativos
   EXCEPT
-  SELECT id FROM salarios
+  SELECT cpf FROM salarios
 )
 SELECT * FROM sem_salario;
 ```
@@ -184,27 +211,27 @@ SELECT * FROM sem_salario;
 B)
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 UNION
-SELECT id FROM pessoas2
-EXCEPT
-SELECT id FROM salarios;
+(SELECT cpf FROM cadastro_rh
+ EXCEPT
+ SELECT cpf FROM salarios);
 ```
 
 C)
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 EXCEPT
-SELECT id FROM salarios;
+SELECT cpf FROM salarios;
 ```
 
 D)
 
 ```sql
-SELECT id FROM pessoas2
+SELECT cpf FROM cadastro_rh
 EXCEPT
-SELECT id FROM salarios;
+SELECT cpf FROM salarios;
 ```
 
 ✅ **Resposta:** A
@@ -213,82 +240,89 @@ SELECT id FROM salarios;
 
 ### 4) Auditoria prática
 
-Queremos saber quais salários não estão na tabela `pessoas2`. Qual consulta é correta?
+Queremos saber quais pares de cpf e salário de `salarios` não estão na tabela `cadastro_rh`. Qual consulta é correta?
 
 A)
 
 ```sql
-SELECT id, salario FROM salarios
+SELECT cpf, salario FROM salarios
 EXCEPT
-SELECT id, salario FROM pessoas2;
+SELECT cpf, salario FROM cadastro_rh;
 ```
 
 B)
 
 ```sql
-SELECT id, salario FROM pessoas2
+SELECT cpf, salario FROM cadastro_rh
 EXCEPT
-SELECT id, salario FROM salarios;
+SELECT cpf, salario FROM salarios;
 ```
 
 C)
 
 ```sql
-SELECT id FROM salarios
+SELECT cpf FROM salarios
 INTERSECT
-SELECT id FROM pessoas2;
+SELECT cpf FROM cadastro_rh;
 ```
 
 D)
 
 ```sql
 SELECT salario FROM salarios
-WHERE salario NOT IN (SELECT salario FROM pessoas2);
+WHERE salario NOT IN (SELECT salario FROM cadastro_rh);
 ```
 
 ✅ **Resposta:** A
+
+> *Nota:* D volta vazia: com um `NULL` na lista (o salário de Clarice), o `NOT IN` nunca
+> é verdadeiro. O `EXCEPT` não tem esse problema.
 
 ---
 
 ### 5) Reconciliação de dados
 
-Qual consulta retorna quem está **apenas em uma das tabelas** (`pessoas` ou `salarios`)?
+Qual consulta retorna quem está **apenas em uma das tabelas** (`pessoas` ou `cadastro_rh`)?
 
 A)
 
 ```sql
-SELECT id FROM pessoas
-EXCEPT
-SELECT id FROM salarios
+(SELECT cpf FROM pessoas
+ EXCEPT
+ SELECT cpf FROM cadastro_rh)
 UNION
-SELECT id FROM salarios
-EXCEPT
-SELECT id FROM pessoas;
+(SELECT cpf FROM cadastro_rh
+ EXCEPT
+ SELECT cpf FROM pessoas);
 ```
 
 B)
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 INTERSECT
-SELECT id FROM salarios;
+SELECT cpf FROM cadastro_rh;
 ```
 
 C)
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 UNION
-SELECT id FROM salarios;
+SELECT cpf FROM cadastro_rh;
 ```
 
 D)
 
 ```sql
-SELECT DISTINCT id FROM pessoas, salarios;
+SELECT DISTINCT cpf FROM pessoas, cadastro_rh;
 ```
 
 ✅ **Resposta:** A
+
+> *Nota:* os parênteses são obrigatórios. `UNION` e `EXCEPT` têm a mesma precedência e
+> rodam da esquerda para a direita: sem eles, o último `EXCEPT` apagaria do resultado
+> quem está só em `pessoas`.
 
 ---
 

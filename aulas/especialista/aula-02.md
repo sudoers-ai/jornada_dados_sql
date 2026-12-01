@@ -1,18 +1,16 @@
-👉 Aqui a ideia é mostrar recursos que **vão além dos JOINs tradicionais** e exigem entendimento mais profundo do PostgreSQL:
+# Aula 2 – SQL Especialista (JOINs Avançados e LATERAL)
+
+Banco: **liga_sudoers**  
+Tabelas: `pessoas`, `salarios`, `notas`
+
+👉 Recursos que **vão além dos JOINs tradicionais** e exigem entendimento mais profundo do PostgreSQL:
 
 * **LATERAL JOIN (APPLY)** para consultas dependentes.
 * **CTEs com múltiplos JOINs**.
 * **ANTI JOIN (usando LEFT JOIN + IS NULL)** para identificar ausências.
 * **SEMI JOIN (usando EXISTS)** para verificar existência sem duplicar.
 * **JOIN com funções de tabela**.
-* Discussão breve de **performance (EXPLAIN, índices e reescrita de JOINs)**.
-
----
-
-# Aula 2 – SQL Especialista (JOINs Avançados e LATERAL)
-
-Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
+* **Performance** com `EXPLAIN ANALYZE`.
 
 ---
 
@@ -25,12 +23,15 @@ Permite usar valores da tabela da esquerda dentro da subquery da direita.
 SELECT p.nome, n.media
 FROM pessoas p
 JOIN LATERAL (
-    SELECT (nota1 + nota2)/2 AS media
+    SELECT AVG((tentativa1 + tentativa2) / 2.0) AS media
     FROM notas n
-    WHERE n.id = p.id
+    WHERE n.cpf = p.cpf
 ) n ON true;
 -- Para cada pessoa, calcula a média de suas notas.
 ````
+
+> Quem não tem nenhuma nota aparece com a média vazia. As linhas de `notas` em que
+> falta uma das tentativas (`NULL`) ficam fora da média.
 
 ---
 
@@ -40,13 +41,14 @@ Organizar consultas complexas em blocos.
 
 ```sql
 WITH base AS (
-  SELECT p.id, p.nome, s.salario, p2.endereco
+  SELECT p.cpf, p.nome, s.salario, n.tentativa1
   FROM pessoas p
-  LEFT JOIN salarios s ON p.id = s.id
-  LEFT JOIN pessoas2 p2 ON p.id = p2.id
+  LEFT JOIN salarios s ON p.cpf = s.cpf
+  LEFT JOIN notas n ON p.cpf = n.cpf
 )
-SELECT * FROM base WHERE salario > 3000;
+SELECT * FROM base WHERE salario > 1000;
 -- CTE torna a query mais legível e reaproveitável.
+-- Quem tem várias linhas em notas aparece várias vezes.
 ```
 
 ---
@@ -58,8 +60,8 @@ Encontrar pessoas sem salário.
 ```sql
 SELECT p.nome
 FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id
-WHERE s.id IS NULL;
+LEFT JOIN salarios s ON p.cpf = s.cpf
+WHERE s.cpf IS NULL;
 -- Pessoas sem salário.
 ```
 
@@ -67,15 +69,16 @@ WHERE s.id IS NULL;
 
 ### 4) SEMI JOIN (existência)
 
-Verificar quem tem salário, mas sem repetir linhas.
+Verificar quem tem notas, mas sem repetir linhas.
 
 ```sql
 SELECT p.nome
 FROM pessoas p
 WHERE EXISTS (
-  SELECT 1 FROM salarios s WHERE s.id = p.id
+  SELECT 1 FROM notas n WHERE n.cpf = p.cpf
 );
--- Apenas pessoas que têm salário, sem duplicação.
+-- Cada pessoa que tem notas aparece uma vez só.
+-- Com JOIN, ela se repetiria para cada linha de notas.
 ```
 
 ---
@@ -101,7 +104,7 @@ Verificando custo de um JOIN.
 EXPLAIN ANALYZE
 SELECT p.nome, s.salario
 FROM pessoas p
-INNER JOIN salarios s ON p.id = s.id;
+INNER JOIN salarios s ON p.cpf = s.cpf;
 -- Sempre analise planos em JOINs pesados.
 ```
 
@@ -119,28 +122,28 @@ A)
 SELECT p.nome, n.media
 FROM pessoas p
 JOIN LATERAL (
-  SELECT (nota1+nota2)/2 AS media
-  FROM notas n WHERE n.id = p.id
+  SELECT AVG((tentativa1 + tentativa2) / 2.0) AS media
+  FROM notas n WHERE n.cpf = p.cpf
 ) n ON true;
 ```
 
 B)
 
 ```sql
-SELECT p.nome, AVG(nota1+nota2)/2
+SELECT p.nome, AVG(tentativa1 + tentativa2) / 2.0
 FROM pessoas p, notas n;
 ```
 
 C)
 
 ```sql
-SELECT p.nome, media FROM pessoas NATURAL JOIN notas;
+SELECT p.nome, media FROM pessoas p NATURAL JOIN notas;
 ```
 
 D)
 
 ```sql
-SELECT p.nome, (nota1+nota2)/2 FROM pessoas;
+SELECT p.nome, (tentativa1 + tentativa2) / 2.0 FROM pessoas p;
 ```
 
 ✅ **Resposta:** A
@@ -155,15 +158,15 @@ A)
 
 ```sql
 SELECT p.nome FROM pessoas p
-LEFT JOIN salarios s ON p.id = s.id
-WHERE s.id IS NULL;
+LEFT JOIN salarios s ON p.cpf = s.cpf
+WHERE s.cpf IS NULL;
 ```
 
 B)
 
 ```sql
 SELECT p.nome FROM pessoas p
-INNER JOIN salarios s ON p.id <> s.id;
+INNER JOIN salarios s ON p.cpf <> s.cpf;
 ```
 
 C)
@@ -185,27 +188,27 @@ SELECT p.nome FROM pessoas p FULL JOIN salarios s;
 
 ### 3) SEMI JOIN
 
-Como garantir que só apareçam pessoas com salário (sem duplicar)?
+Qual consulta usa um **SEMI JOIN** para listar só as pessoas com notas (sem duplicar)?
 
 A)
 
 ```sql
 SELECT p.nome FROM pessoas p
-WHERE EXISTS (SELECT 1 FROM salarios s WHERE s.id = p.id);
+WHERE EXISTS (SELECT 1 FROM notas n WHERE n.cpf = p.cpf);
 ```
 
 B)
 
 ```sql
 SELECT DISTINCT p.nome FROM pessoas p
-JOIN salarios s ON p.id = s.id;
+JOIN notas n ON p.cpf = n.cpf;
 ```
 
 C)
 
 ```sql
 SELECT p.nome FROM pessoas p
-FULL JOIN salarios s ON p.id = s.id;
+FULL JOIN notas n ON p.cpf = n.cpf;
 ```
 
 D)
@@ -215,7 +218,10 @@ SELECT p.nome FROM pessoas;
 ```
 
 ✅ **Resposta:** A
-(B também funciona, mas é menos eficiente em tabelas grandes.)
+
+> *Nota:* B traz os mesmos nomes aqui, mas não é um SEMI JOIN: ela junta tudo, com as
+> repetições, e só depois o `DISTINCT` as remove. É menos eficiente em tabelas grandes
+> e uniria duas pessoas diferentes com o mesmo nome.
 
 ---
 
@@ -259,10 +265,10 @@ SELECT p.nome, n FROM pessoas p NATURAL JOIN generate_series(1,5);
 
 Qual comando mostra o **plano de execução real** de um JOIN?
 
-A) `DESCRIBE SELECT ...`
-B) `SHOW PLAN SELECT ...`
-C) `EXPLAIN ANALYZE SELECT ...`
-D) `PLAN JOIN SELECT ...`
+A) `DESCRIBE SELECT * FROM pessoas p JOIN salarios s ON p.cpf = s.cpf;`
+B) `SHOW PLAN SELECT * FROM pessoas p JOIN salarios s ON p.cpf = s.cpf;`
+C) `EXPLAIN ANALYZE SELECT * FROM pessoas p JOIN salarios s ON p.cpf = s.cpf;`
+D) `PLAN JOIN SELECT * FROM pessoas p JOIN salarios s ON p.cpf = s.cpf;`
 
 ✅ **Resposta:** C
 

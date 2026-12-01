@@ -5,6 +5,62 @@ No **nível Especialista**, o foco está em **performance, controle transacional
 
 ---
 
+## 🧰 Antes de começar: as tabelas desta aula
+
+```sql
+DROP TABLE IF EXISTS clientes, pedidos, estoque, vendas;
+
+CREATE TABLE clientes (
+    id INT PRIMARY KEY,
+    nome VARCHAR(100),
+    ativo BOOLEAN,
+    ultima_compra DATE
+);
+
+CREATE TABLE pedidos (
+    id INT PRIMARY KEY,
+    cliente_id INT NOT NULL,
+    status VARCHAR(20),
+    valor NUMERIC(10,2),
+    data DATE
+);
+
+CREATE TABLE estoque (
+    produto_id INT PRIMARY KEY,
+    quantidade INT
+);
+
+CREATE TABLE vendas (
+    produto_id INT,
+    qtde_vendida INT,
+    data_venda DATE
+);
+
+INSERT INTO clientes VALUES
+    (1, 'Maria Silva', TRUE, CURRENT_DATE),
+    (2, 'João Souza', TRUE, '2020-05-10'),
+    (3, 'Ana Costa', TRUE, CURRENT_DATE);
+
+INSERT INTO pedidos VALUES
+    (1, 1, 'PENDENTE', 100.00, '2024-11-20'),
+    (2, 1, 'PENDENTE', 200.00, '2025-02-15'),
+    (3, 2, 'PENDENTE', 300.00, '2025-03-01');
+
+INSERT INTO estoque VALUES (10, 50), (20, 80);
+
+INSERT INTO vendas VALUES
+    (10, 3, CURRENT_DATE),
+    (10, 2, CURRENT_DATE),
+    (20, 1, CURRENT_DATE);
+```
+
+> Estas tabelas **não vêm com o banco**: elas são criadas aqui, para você praticar sem
+> mexer nas tabelas do curso. O `DROP TABLE` apaga as de uma aula anterior, então dá para
+> refazer este roteiro quantas vezes quiser. Se uma tabela ainda não existe, o `psql`
+> avisa `table "clientes" does not exist, skipping`: é normal.
+
+---
+
 ## 🔒 Atualizações em transações
 
 Em cenários críticos, é importante garantir que várias atualizações aconteçam de forma **atômica** (ou tudo é aplicado, ou nada é aplicado).
@@ -30,9 +86,9 @@ COMMIT;
 ## ⚡ Estratégias de performance
 
 1. **Evite atualizar milhões de linhas de uma só vez** → prefira rodar em lotes (ex.: 10.000 registros por execução).  
-2. **Desabilite índices e constraints temporariamente** se for uma carga massiva.  
+2. **Remova índices e constraints antes e recrie depois** se for uma carga massiva (o PostgreSQL não desabilita um índice).  
 3. **Use particionamento de tabelas** para limitar o escopo das atualizações.  
-4. **Execute VACUUM/ANALYZE** em PostgreSQL após grandes operações para liberar espaço e otimizar planos de execução.  
+4. **Execute VACUUM/ANALYZE** em PostgreSQL após grandes operações para reaproveitar o espaço das linhas antigas e otimizar planos de execução.  
 
 ---
 
@@ -58,13 +114,22 @@ WHERE p.id = nv.id;
 
 ```sql
 UPDATE estoque e
-SET quantidade = e.quantidade - v.qtde_vendida
-FROM vendas v
-WHERE e.produto_id = v.produto_id
-AND v.data_venda = CURRENT_DATE;
+SET quantidade = e.quantidade - v.total
+FROM (
+    SELECT produto_id, SUM(qtde_vendida) AS total
+    FROM vendas
+    WHERE data_venda = CURRENT_DATE
+    GROUP BY produto_id
+) v
+WHERE e.produto_id = v.produto_id;
 ```
 
-👉 Aqui o estoque é atualizado automaticamente após registrar vendas.
+👉 Aqui o estoque é atualizado com as vendas do dia. O `SUM` é necessário: se o produto
+tiver duas vendas, o `UPDATE ... FROM` direto na `vendas` descontaria só uma delas.
+
+```sql
+SELECT * FROM estoque ORDER BY produto_id;
+```
 
 ---
 
