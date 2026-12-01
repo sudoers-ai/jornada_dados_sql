@@ -5,6 +5,29 @@ Agora vamos evoluir para técnicas intermediárias que já são usadas no dia a 
 
 ---
 
+## 🚀 Prepare a tabela
+
+Crie a tabela `clientes`, com o valor padrão `TRUE` na coluna `ativo`:
+
+```sql
+DROP TABLE IF EXISTS clientes;
+
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT,
+    ativo BOOLEAN DEFAULT TRUE
+);
+```
+
+> A tabela `clientes` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a `clientes` de uma aula
+> anterior, então dá para refazer este roteiro quantas vezes quiser. Na primeira vez
+> o `psql` avisa `table "clientes" does not exist, skipping`: é normal.
+
+---
+
 ## 🔄 Inserindo valores padrão
 
 Às vezes queremos usar o valor **default** definido na criação da tabela.  
@@ -14,7 +37,7 @@ INSERT INTO clientes (nome, email, idade, ativo)
 VALUES ('Carlos Silva', 'carlos@email.com', DEFAULT, DEFAULT);
 ```
 
-👉 Aqui `idade` e `ativo` assumem os valores definidos na tabela (`NULL` ou `DEFAULT`).  
+👉 Aqui `ativo` assume o valor padrão definido na tabela (`TRUE`), e `idade`, que não tem padrão, fica `NULL`.  
 
 ---
 
@@ -33,6 +56,20 @@ VALUES ('Juliana Prado', 'juliana@email.com');
 
 O comando `INSERT ... SELECT` permite inserir dados de outra tabela.  
 
+Primeiro, crie a tabela de destino:
+
+```sql
+DROP TABLE IF EXISTS clientes_backup;
+
+CREATE TABLE clientes_backup (
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT
+);
+```
+
+Agora copie:
+
 ```sql
 INSERT INTO clientes_backup (nome, email, idade)
 SELECT nome, email, idade
@@ -40,7 +77,8 @@ FROM clientes
 WHERE ativo = TRUE;
 ```
 
-👉 Muito usado em **cópias de segurança** ou migrações de dados.  
+👉 Muito usado em **cópias de segurança** ou migrações de dados. O `psql` responde
+`INSERT 0 2`: os dois clientes estão ativos, pelo valor padrão.  
 
 ---
 
@@ -53,7 +91,7 @@ INSERT INTO clientes (nome, email, idade, ativo)
 VALUES (
   INITCAP('paulo almeida'),   -- primeira letra maiúscula
   LOWER('PAULO@EMAIL.COM'),  -- email em minúsculo
-  EXTRACT(YEAR FROM AGE('1990-05-10')), -- idade calculada
+  EXTRACT(YEAR FROM AGE(DATE '1990-05-10')), -- idade calculada
   TRUE
 );
 ```
@@ -74,7 +112,7 @@ DO UPDATE SET
   idade = EXCLUDED.idade;
 ```
 
-👉 Se o `id = 1` já existir, em vez de erro, o registro será **atualizado**.  
+👉 Se o `id = 1` já existir, em vez de erro, o registro será **atualizado**. Aqui ele existe: é o de Carlos Silva.  
 
 ---
 

@@ -1,12 +1,7 @@
-👉 Foco: **CAST**, **CASE**, **DISTINCT**, e também outros exemplos didáticos para quem já domina o básico.
-Formato igual ao do iniciante: **exemplo comentado** → **exercício múltipla escolha**.
-
----
-
 # Aula 1 – SQL Intermediário (Funções no SELECT, FROM e WHERE)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`, `pares`, `impares`, `datas`
+Tabelas: `pessoas`, `salarios`, `datas`
 
 ---
 
@@ -16,7 +11,7 @@ Tabelas: `pessoas`, `salarios`, `notas`, `pares`, `impares`, `datas`
 Útil para transformar inteiros em texto, ou datas em texto/números.
 
 ```sql
-SELECT id, CAST(salario AS text) AS salario_txt
+SELECT cpf, CAST(salario AS text) AS salario_txt
 FROM salarios;
 -- Converte salário (número) para texto.
 ````
@@ -28,22 +23,28 @@ Permite lógica IF/ELSE dentro do SELECT.
 ```sql
 SELECT nome,
        CASE 
-         WHEN idade < 18 THEN 'Menor de idade'
-         WHEN idade BETWEEN 18 AND 59 THEN 'Adulto'
+         WHEN dt_nast IS NULL THEN 'Sem data de nascimento'
+         WHEN EXTRACT(YEAR FROM AGE(dt_nast)) < 18 THEN 'Menor de idade'
+         WHEN EXTRACT(YEAR FROM AGE(dt_nast)) BETWEEN 18 AND 59 THEN 'Adulto'
          ELSE 'Idoso'
        END AS classificacao
 FROM pessoas;
 -- Classifica cada pessoa conforme a idade.
 ```
 
+> A tabela guarda a data de nascimento, não a idade. `AGE(dt_nast)` calcula o tempo
+> até hoje e `EXTRACT(YEAR FROM ...)` pega só os anos. O primeiro `WHEN` cuida de quem
+> está sem data: sem ele, essas pessoas cairiam no `ELSE` e virariam 'Idoso'.
+
 ### 3) DISTINCT – valores únicos
 
 Remove duplicatas de um campo específico.
 
 ```sql
-SELECT DISTINCT idade 
+SELECT DISTINCT EXTRACT(YEAR FROM dt_nast) AS ano_nascimento
 FROM pessoas;
--- Lista idades únicas, sem repetição.
+-- Lista anos de nascimento únicos: duas pessoas nasceram em 2000, mas ele aparece uma vez.
+-- As pessoas sem data viram uma única linha vazia (NULL).
 ```
 
 ### 4) Funções no WHERE – CAST + filtros
@@ -53,8 +54,9 @@ Converter para comparar corretamente.
 ```sql
 SELECT * 
 FROM datas
-WHERE CAST(data AS date) > '2023-01-01';
--- Garante que a comparação seja feita como data, não texto.
+WHERE CAST(datahorario AS date) = '2016-05-28';
+-- 'datahorario' tem data e hora; o CAST deixa só a data para comparar.
+-- Sem ele, a comparação seria com a meia-noite do dia 28 e não traria nada.
 ```
 
 ### 5) Funções no FROM – subconsulta como tabela
@@ -62,11 +64,11 @@ WHERE CAST(data AS date) > '2023-01-01';
 Podemos criar uma tabela derivada.
 
 ```sql
-SELECT nome, idade
+SELECT nome, dt_nast
 FROM (
-  SELECT * FROM pessoas WHERE idade > 25
-) AS maiores;
--- Subconsulta vira tabela 'maiores'.
+  SELECT * FROM pessoas WHERE dt_nast >= '2000-01-01'
+) AS jovens;
+-- Subconsulta vira tabela 'jovens'.
 ```
 
 ---
@@ -88,13 +90,13 @@ D) Ambas A e B estão corretas.
 
 ### 2) Classificação por idade
 
-Queremos classificar pessoas como "Jovem" (até 25 anos) e "Adulto" (acima de 25). Qual consulta está correta?
+Queremos classificar pessoas como "Jovem" (nascidas de 2000 em diante) e "Adulto" (as demais). Qual consulta está correta?
 
 A)
 
 ```sql
 SELECT nome,
-       CASE WHEN idade <= 25 THEN 'Jovem' ELSE 'Adulto' END AS faixa
+       CASE WHEN dt_nast >= '2000-01-01' THEN 'Jovem' ELSE 'Adulto' END AS faixa
 FROM pessoas;
 ```
 
@@ -102,7 +104,7 @@ B)
 
 ```sql
 SELECT nome,
-       IF idade <= 25 THEN 'Jovem' ELSE 'Adulto'
+       IF dt_nast >= '2000-01-01' THEN 'Jovem' ELSE 'Adulto'
 FROM pessoas;
 ```
 
@@ -110,60 +112,63 @@ C)
 
 ```sql
 SELECT nome,
-       SWITCH(idade <= 25,'Jovem','Adulto')
+       SWITCH(dt_nast >= '2000-01-01','Jovem','Adulto')
 FROM pessoas;
 ```
 
 D)
 
 ```sql
-SELECT nome, idade > 25 ? 'Adulto' : 'Jovem'
+SELECT nome, dt_nast < '2000-01-01' ? 'Adulto' : 'Jovem'
 FROM pessoas;
 ```
 
 ✅ **Resposta:** A
 
+> *Nota:* quem está sem data de nascimento cai no `ELSE` e vira 'Adulto'. Para separar,
+> use antes um `WHEN dt_nast IS NULL`, como no exemplo 2.
+
 ---
 
-### 3) Idades distintas
+### 3) Datas de nascimento distintas
 
-Qual comando traz somente idades únicas?
+Qual comando traz somente datas de nascimento únicas?
 
-A) `SELECT DISTINCT idade FROM pessoas;`
-B) `SELECT idade FROM pessoas GROUP BY idade;`
-C) `SELECT idade UNIQUE FROM pessoas;`
-D) `SELECT idade FROM pessoas WHERE DISTINCT;`
+A) `SELECT DISTINCT dt_nast FROM pessoas;`
+B) `SELECT dt_nast FROM pessoas ORDER BY dt_nast;`
+C) `SELECT dt_nast UNIQUE FROM pessoas;`
+D) `SELECT dt_nast FROM pessoas WHERE DISTINCT;`
 
 ✅ **Resposta:** A
 
 ---
 
-### 4) Filtrar datas após 2024
+### 4) Filtrar pela data
 
-Sabendo que a coluna `data` está como texto, como trazer apenas registros de 2024 em diante?
+Sabendo que a coluna `datahorario` guarda data **e hora**, como trazer os registros do dia 28/05/2016, em qualquer horário?
 
 A)
 
 ```sql
-SELECT * FROM datas WHERE data > '2024-01-01';
+SELECT * FROM datas WHERE datahorario = '2016-05-28';
 ```
 
 B)
 
 ```sql
-SELECT * FROM datas WHERE CAST(data AS date) >= '2024-01-01';
+SELECT * FROM datas WHERE CAST(datahorario AS date) = '2016-05-28';
 ```
 
 C)
 
 ```sql
-SELECT * FROM datas WHERE TO_DATE(data) >= '2024-01-01';
+SELECT * FROM datas WHERE TO_DATE(datahorario) = '2016-05-28';
 ```
 
 D)
 
 ```sql
-SELECT * FROM datas WHERE data IN (2024);
+SELECT * FROM datas WHERE datahorario IN (2016);
 ```
 
 ✅ **Resposta:** B
@@ -172,34 +177,34 @@ SELECT * FROM datas WHERE data IN (2024);
 
 ### 5) Subconsulta no FROM
 
-Qual consulta está correta para listar pessoas acima de 30 anos a partir de uma tabela derivada?
+Qual consulta está correta para listar pessoas nascidas de 2000 em diante a partir de uma tabela derivada?
 
 A)
 
 ```sql
-SELECT nome, idade
-FROM (SELECT * FROM pessoas WHERE idade > 30) AS maiores;
+SELECT nome, dt_nast
+FROM (SELECT * FROM pessoas WHERE dt_nast >= '2000-01-01') AS jovens;
 ```
 
 B)
 
 ```sql
-SELECT nome, idade
-FROM pessoas WHERE idade > 30;
+SELECT nome, dt_nast
+FROM pessoas WHERE dt_nast >= '2000-01-01';
 ```
 
 C)
 
 ```sql
-SELECT nome, idade
-FROM (pessoas WHERE idade > 30);
+SELECT nome, dt_nast
+FROM (pessoas WHERE dt_nast >= '2000-01-01');
 ```
 
 D)
 
 ```sql
-SELECT nome, idade
-FROM maiores;
+SELECT nome, dt_nast
+FROM jovens;
 ```
 
 ✅ **Resposta:** A

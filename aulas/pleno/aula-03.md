@@ -1,5 +1,4 @@
-👉 O foco agora não é só “mostrar a sintaxe”, mas **aplicar em cenários práticos**, usando as tabelas do seu DDL (`pares`, `impares`, `pessoas`, `salarios`).
-Vamos explorar:
+Nesta aula:
 
 * `UNION ALL` (com e sem duplicados)
 * `INTERSECT` aplicado em tabelas diferentes
@@ -12,7 +11,7 @@ Vamos explorar:
 # Aula 3 – SQL Intermediário (Operadores de Conjuntos)
 
 Banco: **liga_sudoers**  
-Tabelas: `pares`, `impares`, `pessoas`, `salarios`
+Tabelas: `pares`, `impares`, `notas`, `pessoas`, `salarios`
 
 ---
 
@@ -20,15 +19,15 @@ Tabelas: `pares`, `impares`, `pessoas`, `salarios`
 
 ### 1) UNION vs UNION ALL
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION
-SELECT valor FROM impares;
--- Une os dois conjuntos SEM duplicados.
+SELECT id FROM impares;
+-- Une os dois conjuntos SEM duplicados (o 0 está nas duas tabelas e aparece uma vez).
 
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION ALL
-SELECT valor FROM impares;
--- Une mantendo os duplicados.
+SELECT id FROM impares;
+-- Une mantendo os duplicados (o 0 aparece duas vezes).
 ````
 
 ---
@@ -36,10 +35,10 @@ SELECT valor FROM impares;
 ### 2) INTERSECT
 
 ```sql
-SELECT nome FROM pessoas
+SELECT cpf FROM pessoas
 INTERSECT
-SELECT nome FROM pessoas2;
--- Lista apenas os nomes presentes nas duas tabelas.
+SELECT cpf FROM salarios;
+-- Lista apenas os CPFs presentes nas duas tabelas.
 ```
 
 ---
@@ -47,10 +46,10 @@ SELECT nome FROM pessoas2;
 ### 3) EXCEPT
 
 ```sql
-SELECT nome FROM pessoas
+SELECT cpf FROM pessoas
 EXCEPT
-SELECT nome FROM pessoas2;
--- Mostra quem está em pessoas mas não está em pessoas2.
+SELECT cpf FROM salarios;
+-- Mostra quem está em pessoas mas não está em salarios.
 ```
 
 ---
@@ -58,11 +57,11 @@ SELECT nome FROM pessoas2;
 ### 4) Combinação de operadores
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION
-(SELECT valor FROM impares
+(SELECT id FROM impares
  INTERSECT
- SELECT valor FROM notas);
+ SELECT tentativa1 FROM notas);
 -- Primeiro calcula a interseção, depois une com pares.
 ```
 
@@ -71,13 +70,13 @@ UNION
 ### 5) Ordem de precedência
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION
-SELECT valor FROM impares
+SELECT id FROM impares
 INTERSECT
-SELECT valor FROM notas;
+SELECT tentativa1 FROM notas;
 -- No PostgreSQL: INTERSECT é avaliado antes do UNION.
--- Equivalente a: pares ∪ (impares ∩ notas)
+-- Equivalente a: pares ∪ (impares ∩ tentativa1 de notas)
 ```
 
 ---
@@ -91,17 +90,17 @@ Qual consulta mantém duplicados?
 A)
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION
-SELECT valor FROM impares;
+SELECT id FROM impares;
 ```
 
 B)
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION ALL
-SELECT valor FROM impares;
+SELECT id FROM impares;
 ```
 
 C) Ambas mantêm duplicados.
@@ -111,73 +110,73 @@ D) Nenhuma mantém duplicados.
 
 ---
 
-### 2) Nomes em comum
+### 2) CPFs em comum
 
-Como listar nomes que estão em `pessoas` e também em `pessoas2`?
+Com um operador de conjuntos, como listar os CPFs que estão em `pessoas` e também em `salarios`?
 
 A)
 
 ```sql
-SELECT nome FROM pessoas
-UNION SELECT nome FROM pessoas2;
+SELECT cpf FROM pessoas
+UNION SELECT cpf FROM salarios;
 ```
 
 B)
 
 ```sql
-SELECT nome FROM pessoas
-INTERSECT SELECT nome FROM pessoas2;
+SELECT cpf FROM pessoas
+INTERSECT SELECT cpf FROM salarios;
 ```
 
 C)
 
 ```sql
-SELECT nome FROM pessoas
-EXCEPT SELECT nome FROM pessoas2;
+SELECT cpf FROM pessoas
+EXCEPT SELECT cpf FROM salarios;
 ```
 
 D)
 
 ```sql
-SELECT nome FROM pessoas
-WHERE nome IN (SELECT nome FROM pessoas2);
+SELECT cpf FROM pessoas
+WHERE cpf IN (SELECT cpf FROM salarios);
 ```
 
 ✅ **Resposta:** B
-(D também funciona, mas o exercício pede INTERSECT.)
+(D acha os mesmos CPFs, mas não usa operador de conjuntos e repete o de Sidney, cadastrado duas vezes.)
 
 ---
 
 ### 3) Quem está só em `pessoas`
 
-Como trazer registros de `pessoas` que **não aparecem em `pessoas2`**?
+Como trazer os CPFs de `pessoas` que **não aparecem em `salarios`**?
 
 A)
 
 ```sql
-SELECT nome FROM pessoas
-EXCEPT SELECT nome FROM pessoas2;
+SELECT cpf FROM pessoas
+EXCEPT SELECT cpf FROM salarios;
 ```
 
 B)
 
 ```sql
-SELECT nome FROM pessoas
-INTERSECT SELECT nome FROM pessoas2;
+SELECT cpf FROM pessoas
+INTERSECT SELECT cpf FROM salarios;
 ```
 
 C)
 
 ```sql
-SELECT nome FROM pessoas
-UNION SELECT nome FROM pessoas2;
+SELECT cpf FROM pessoas
+UNION SELECT cpf FROM salarios;
 ```
 
 D)
 
 ```sql
-SELECT nome FROM pessoas
-MINUS SELECT nome FROM pessoas2;
+SELECT cpf FROM pessoas
+MINUS SELECT cpf FROM salarios;
 ```
 
 ✅ **Resposta:** A
@@ -189,11 +188,11 @@ MINUS SELECT nome FROM pessoas2;
 O que acontece em:
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION
-SELECT valor FROM impares
+SELECT id FROM impares
 INTERSECT
-SELECT valor FROM notas;
+SELECT tentativa1 FROM notas;
 ```
 
 A) Avalia UNION primeiro, depois INTERSECT.
@@ -207,40 +206,40 @@ D) O PostgreSQL não permite essa query.
 
 ### 5) União e interseção combinadas
 
-Qual consulta retorna todos os valores de `pares` e apenas os que estão **em comum** entre `impares` e `notas`?
+Qual consulta retorna todos os valores de `pares` e apenas os que estão **em comum** entre `impares` e `tentativa1` de `notas`?
 
 A)
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION
-(SELECT valor FROM impares INTERSECT SELECT valor FROM notas);
+(SELECT id FROM impares INTERSECT SELECT tentativa1 FROM notas);
 ```
 
 B)
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 INTERSECT
-SELECT valor FROM impares
+SELECT id FROM impares
 UNION
-SELECT valor FROM notas;
+SELECT tentativa1 FROM notas;
 ```
 
 C)
 
 ```sql
-SELECT valor FROM pares
+SELECT id FROM pares
 UNION ALL
-SELECT valor FROM impares
+SELECT id FROM impares
 UNION ALL
-SELECT valor FROM notas;
+SELECT tentativa1 FROM notas;
 ```
 
 D)
 
 ```sql
-SELECT valor FROM pares, impares, notas;
+SELECT id FROM pares, impares, notas;
 ```
 
 ✅ **Resposta:** A

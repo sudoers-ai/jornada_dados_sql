@@ -5,6 +5,51 @@ Agora vamos aprender a aplicar o `UPDATE` em situações mais poderosas, usando 
 
 ---
 
+## 🚀 Prepare as tabelas
+
+Crie as tabelas `clientes` e `produtos`, já com alguns registros:
+
+```sql
+DROP TABLE IF EXISTS clientes;
+DROP TABLE IF EXISTS produtos;
+
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT,
+    dt_nast DATE,
+    ativo BOOLEAN
+);
+
+INSERT INTO clientes (nome, email, idade, dt_nast, ativo)
+VALUES
+    ('Carlos Silva', 'carlos@email.com', 45, '1981-03-20', TRUE),
+    ('Maria Silva', 'maria@email.com', 28, '1997-12-02', TRUE),
+    ('Ana Costa', 'ana@email.com', 25, '2001-01-10', TRUE),
+    ('João Souza', 'joao@email.com', 52, '1974-09-30', FALSE);
+
+CREATE TABLE produtos (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    categoria VARCHAR(50),
+    preco NUMERIC(10,2)
+);
+
+INSERT INTO produtos (nome, categoria, preco)
+VALUES
+    ('Notebook', 'Eletrônicos', 3500.00),
+    ('Fone de ouvido', 'Eletrônicos', 200.00),
+    ('Caderno', 'Papelaria', 15.00);
+```
+
+> As tabelas `clientes` e `produtos` **não vêm com o banco**: elas são criadas aqui, para você
+> praticar sem mexer nas tabelas do curso. O `DROP TABLE` apaga as de uma aula
+> anterior, então dá para refazer este roteiro quantas vezes quiser. Na primeira vez
+> o `psql` avisa `table "clientes" does not exist, skipping`: é normal.
+
+---
+
 ## 🔄 Atualizando várias colunas
 
 É possível alterar mais de uma coluna de uma vez:
@@ -29,7 +74,7 @@ SET ativo = FALSE
 WHERE idade > 40 AND ativo = TRUE;
 ```
 
-👉 Aqui, apenas clientes **com mais de 40 anos** e **ainda ativos** serão desativados.
+👉 Aqui, apenas clientes **com mais de 40 anos** e **ainda ativos** serão desativados. O `psql` responde `UPDATE 1`: é Carlos, porque João já estava inativo.
 
 ---
 
@@ -40,7 +85,7 @@ Você pode calcular novos valores no próprio `UPDATE`:
 ```sql
 UPDATE clientes
 SET idade = idade + 1
-WHERE EXTRACT(MONTH FROM CURRENT_DATE) = 1;
+WHERE EXTRACT(MONTH FROM dt_nast) = 1;
 ```
 
 👉 Todos os clientes que fazem aniversário em janeiro terão a idade atualizada automaticamente.  
