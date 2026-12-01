@@ -15,7 +15,7 @@ sempre na **pasta raiz** do repositório, fora do `psql`.
 | `make desmarcar e=6 n=junior` | `bash scripts/feito.sh desmarcar 6 junior` |
 | `make psql` | `docker exec -it -e INPUTRC=/infra/inputrc postgres_liga_sudoers_sql psql -P pager=off -U sudoers -d liga_sudoers` |
 | `make derruba` | `docker compose down` |
-| `make limpar` | `docker compose down -v` (**apaga o banco**; as marcas das aulas continuam) |
+| `make limpar` | `bash scripts/limpar.sh`: mostra o que vai apagar, pede `APAGAR` e roda `docker compose down -v` (**apaga o banco**; as marcas das aulas continuam) |
 | `make logs` | `docker compose logs --tail 80 postgres_liga_sudoers` |
 | `make consertar` | `docker compose up -d --force-recreate` |
 | `make diagnostico` | `bash scripts/diagnostico.sh` |
