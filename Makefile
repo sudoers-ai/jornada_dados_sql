@@ -59,7 +59,7 @@ derruba:     ## para o container (MANTEM os dados e as marcas)
 	$(DC) down
 
 limpar:      ## para tudo e APAGA o banco (as marcas das aulas continuam)
-	$(DC) down -v
+	@SIM=$(SIM) bash scripts/limpar.sh
 
 logs:        ## mostra as ultimas linhas do log do banco
 	$(DC) logs --tail 80 postgres_liga_sudoers

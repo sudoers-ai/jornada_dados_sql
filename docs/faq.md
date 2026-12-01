@@ -46,9 +46,10 @@ O seu banco foi criado por outra versão do PostgreSQL. Os dados estão guardado
 ⚠️ Isto **apaga** o banco e tudo que você criou nele. As marcas das aulas continuam:
 
 ```bash
-make limpar
-make subir
+make limpar && make subir
 ```
+
+O `make limpar` mostra o que vai apagar e pede que você digite `APAGAR`.
 
 ---
 
@@ -84,9 +85,10 @@ delas, os seus resultados não vão bater com os do roteiro. Para voltar ao orig
 preciso recriar o banco, o que ⚠️ **apaga** também as tabelas que você criou:
 
 ```bash
-make limpar
-make subir
+make limpar && make subir
 ```
+
+O `make limpar` mostra o que vai apagar e pede que você digite `APAGAR`.
 
 ### O `psql` não responde
 
