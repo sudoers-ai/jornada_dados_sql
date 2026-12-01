@@ -5,6 +5,62 @@ No nível **Especialista**, o objetivo é entender como lidar com **grandes volu
 
 ---
 
+## 🧰 Antes de começar: as tabelas desta aula
+
+```sql
+DROP TABLE IF EXISTS clientes, pedidos, logs_2023, logs_2024, logs, staging_clientes;
+
+CREATE TABLE clientes (
+    id INT PRIMARY KEY,
+    nome VARCHAR(100)
+);
+
+CREATE TABLE pedidos (
+    id INT PRIMARY KEY,
+    cliente_id INT NOT NULL,
+    status VARCHAR(20),
+    data_pedido DATE
+);
+
+CREATE TABLE logs (
+    id INT,
+    mensagem TEXT,
+    data_registro DATE
+) PARTITION BY RANGE (data_registro);
+
+CREATE TABLE logs_2023 PARTITION OF logs
+FOR VALUES FROM ('2023-01-01') TO ('2024-01-01');
+
+CREATE TABLE logs_2024 PARTITION OF logs
+FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
+
+CREATE TABLE staging_clientes (
+    id INT,
+    nome VARCHAR(100)
+);
+
+INSERT INTO clientes VALUES (1, 'Maria Silva'), (2, 'João Souza'), (3, 'Ana Costa');
+
+INSERT INTO pedidos VALUES
+    (1, 1, 'ENTREGUE', '2023-06-10'),
+    (2, 2, 'ENTREGUE', '2024-02-15'),
+    (3, 3, 'CANCELADO', '2024-03-01');
+
+INSERT INTO logs VALUES
+    (1, 'login', '2023-05-01'),
+    (2, 'erro', '2023-08-20'),
+    (3, 'login', '2024-01-15');
+
+INSERT INTO staging_clientes VALUES (1, 'Maria Silva'), (2, 'João Souza');
+```
+
+> Estas tabelas **não vêm com o banco**: elas são criadas aqui, para você praticar sem
+> mexer nas tabelas do curso. O `DROP TABLE` apaga as de uma aula anterior, então dá para
+> refazer este roteiro quantas vezes quiser. Se uma tabela ainda não existe, o `psql`
+> avisa `table "clientes" does not exist, skipping`: é normal.
+
+---
+
 ## 🔒 Remoções com transações
 
 Sempre que múltiplos deletes forem executados em conjunto, use **transações** para garantir atomicidade:
@@ -30,10 +86,14 @@ COMMIT;
 1. **Rodar em lotes (batch delete)**  
    ```sql
    DELETE FROM logs
-   WHERE data_registro < '2024-01-01'
-   LIMIT 10000;
+   WHERE id IN (
+       SELECT id FROM logs
+       WHERE data_registro < '2024-01-01'
+       LIMIT 10000
+   );
    ```
-   👉 Evita bloqueios longos e melhora a performance.  
+   👉 Evita bloqueios longos e melhora a performance. O PostgreSQL não tem `DELETE ... LIMIT`:
+   o `LIMIT` vai na subquery, e você repete o comando até ele responder `DELETE 0`.  
 
 2. **Particionamento de tabelas**  
    Em tabelas gigantes, particionar por data facilita a limpeza:  
@@ -65,9 +125,9 @@ WHERE id IN (SELECT id FROM pedidos_antigos);
 
 ## ⚡ Tuning e performance
 
-- **Desabilitar índices temporariamente** durante exclusões massivas pode acelerar o processo.  
-- **Executar VACUUM/ANALYZE (PostgreSQL)** para liberar espaço após deletes.  
-- **Monitorar locks e deadlocks** — deletes grandes podem travar a tabela inteira.  
+- **Remover índices antes e recriá-los depois** de exclusões massivas pode acelerar o processo (o PostgreSQL não desabilita um índice).  
+- **Executar VACUUM/ANALYZE (PostgreSQL)** para reaproveitar o espaço após deletes.  
+- **Monitorar locks e deadlocks** — um delete grande segura as linhas apagadas até o fim da transação.  
 - **Separar deletes em janelas de manutenção** para não impactar usuários.  
 
 ---

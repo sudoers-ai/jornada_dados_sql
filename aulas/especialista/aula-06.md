@@ -1,7 +1,3 @@
-No nível **Especialista**, vamos focar no **INSERT em cenários distribuídos, paralelismo, tuning avançado e estratégias em ambientes de alta disponibilidade**. Aqui o objetivo é mostrar como um **Engenheiro de Dados** lida com inserções em escala de produção, Big Data e clusters distribuídos.
-
----
-
 # Aula 06 - Inserção de Dados (INSERT) - Especialista
 
 Já vimos como inserir dados em cenários básicos, intermediários e avançados.  
@@ -39,15 +35,35 @@ df.write \
 Quando lidamos com milhões/bilhões de registros, o ideal é **particionar** dados por chave lógica (ex: data).  
 
 ```sql
+DROP TABLE IF EXISTS vendas_2025, vendas;
+
+CREATE TABLE vendas (
+    data_venda DATE,
+    cliente_id INT,
+    valor NUMERIC(10,2)
+) PARTITION BY RANGE (data_venda);
+
 CREATE TABLE vendas_2025 PARTITION OF vendas
-FOR VALUES FROM ('2025-01-01') TO ('2025-12-31');
+FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+-- O limite final não entra: a partição vai até 31/12/2025.
 ```
+
+> A tabela `vendas` **não vem com o banco**: ela é criada aqui, para você praticar sem
+> mexer nas tabelas do curso. O `DROP TABLE` apaga a `vendas` de uma aula anterior, então
+> dá para refazer este roteiro quantas vezes quiser. Se uma tabela ainda não existe, o
+> `psql` avisa `table "vendas" does not exist, skipping`: é normal.
 
 Depois, o `INSERT` é direcionado automaticamente para a partição correta:
 
 ```sql
 INSERT INTO vendas (data_venda, cliente_id, valor)
 VALUES ('2025-03-01', 101, 500.00);
+```
+
+Confira em que partição a linha ficou:
+
+```sql
+SELECT tableoid::regclass AS particao, * FROM vendas;
 ```
 
 👉 Isso melhora performance de inserção e consultas.  
@@ -63,9 +79,9 @@ Usamos **frameworks distribuídos** e **data lakes** para ingestão massiva:
 - **Delta Lake** → inserções otimizadas com ACID.  
 - **Kafka Connect** → ingestão contínua em SGBDs.  
 
-Exemplo Spark SQL em Delta Lake:
+Exemplo Spark SQL em Delta Lake (só para ler: não roda no PostgreSQL):
 
-```sql
+```text
 INSERT INTO delta.`/mnt/datalake/vendas`
 SELECT * FROM staging_vendas WHERE ano = 2025;
 ```
@@ -95,7 +111,7 @@ Existem diferentes estratégias para inserir dados em produção:
 - **Batch size** → evite inserir linha a linha, use lotes (`1000+` registros por vez).  
 - **Checkpoint / commit interval** → em streaming, define a frequência de escrita.  
 - **Write Ahead Logging (WAL)** → configure corretamente no PostgreSQL para balancear performance e durabilidade.  
-- **Índices** → em cargas massivas, considere desabilitar/recriar índices após a inserção.  
+- **Índices** → em cargas massivas, considere remover os índices antes e recriá-los após a inserção.  
 
 ---
 
@@ -111,7 +127,7 @@ Em sistemas críticos, inserções precisam garantir **consistência e durabilid
 
 ## 📌 Exemplo de ingestão distribuída (Kafka → PostgreSQL)
 
-```yaml
+```properties
 # Configuração simplificada Kafka Connect
 name=clientes-sink
 connector.class=io.confluent.connect.jdbc.JdbcSinkConnector

@@ -1,19 +1,15 @@
-Aqui a ideia é ir além dos operadores básicos/avançados e mostrar **recursos especializados do PostgreSQL** que combinam operadores com estruturas mais ricas.
-
-👉 Foco no Especialista:
-
-* Operadores com **arrays** (`ANY`, `ALL`, `@>`, `<@`, `&&`)
-* Operadores com **JSON/JSONB** (`->`, `->>`, `#>` etc.)
-* **CASE aninhado** com múltiplas condições
-* Uso de **COALESCE e NULLIF** em expressões
-* Expressões condicionais dentro de CTEs
-
----
-
 # Aula 4 – SQL Especialista (Operadores em Estruturas Avançadas)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
+Tabelas: `pessoas`, `salarios`, `notas`, `pares` e `pessoas_json` (criada nesta aula)
+
+👉 Foco no Especialista: **recursos especializados do PostgreSQL** que combinam operadores com estruturas mais ricas.
+
+* Operadores com **arrays** (`ANY`, `ALL`, `@>`, `<@`, `&&`)
+* Operadores com **JSON/JSONB** (`->`, `->>`, `#>>`)
+* **CASE aninhado** com múltiplas condições
+* Uso de **COALESCE e NULLIF** em expressões
+* Expressões condicionais dentro de CTEs
 
 ---
 
@@ -21,9 +17,9 @@ Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
 
 ### 1) Operadores com arrays
 ```sql
-SELECT id, nome
+SELECT cpf, nome
 FROM pessoas
-WHERE nome = ANY(ARRAY['Ana','Bruno','Carla']);
+WHERE nome = ANY(ARRAY['Anne Frank','Edward VII','Sidney']);
 -- Verifica se o nome está dentro de um array.
 ````
 
@@ -36,15 +32,35 @@ SELECT ARRAY[1,2,3] && ARRAY[3,4]; -- true (interseção existe)
 
 ### 2) Operadores com JSON
 
+Crie uma tabela com uma coluna JSONB:
+
+```sql
+DROP TABLE IF EXISTS pessoas_json;
+
+CREATE TABLE pessoas_json (
+    dados JSONB
+);
+
+INSERT INTO pessoas_json (dados)
+VALUES
+    ('{"cpf": "12345678900", "email": "adm@email.com", "endereco": {"cidade": "São Paulo", "cep": "01000-000"}}'),
+    ('{"cpf": "32345678931", "email": "anne@email.com", "endereco": {"cidade": "Recife", "cep": "50000-000"}}');
+```
+
+> A tabela `pessoas_json` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a que você criou antes, então dá
+> para refazer este roteiro quantas vezes quiser. Na primeira vez o `psql` avisa
+> `table "pessoas_json" does not exist, skipping`: é normal.
+
 ```sql
 SELECT dados->>'cpf' AS cpf, dados->'endereco'->>'cidade' AS cidade
-FROM pessoas2;
+FROM pessoas_json;
 -- Extrai campos de colunas JSON.
 ```
 
 ```sql
 SELECT dados#>>'{endereco,cep}' AS cep
-FROM pessoas2;
+FROM pessoas_json;
 -- Acessa aninhado via path.
 ```
 
@@ -55,13 +71,13 @@ FROM pessoas2;
 ```sql
 SELECT nome,
        CASE 
-         WHEN idade < 18 THEN 'Menor'
-         WHEN idade BETWEEN 18 AND 29 THEN 
+         WHEN dt_nast IS NULL THEN 'Sem data'
+         WHEN dt_nast >= '2000-01-01' THEN 
            CASE 
-             WHEN nome LIKE 'A%' THEN 'Jovem A'
+             WHEN nome LIKE 'T%' THEN 'Jovem T'
              ELSE 'Jovem'
            END
-         WHEN idade BETWEEN 30 AND 59 THEN 'Adulto'
+         WHEN dt_nast >= '1950-01-01' THEN 'Adulto'
          ELSE 'Sênior'
        END AS categoria
 FROM pessoas;
@@ -73,13 +89,13 @@ FROM pessoas;
 ### 4) COALESCE e NULLIF
 
 ```sql
-SELECT nome, COALESCE(endereco,'Endereço não informado') AS endereco
-FROM pessoas2;
--- Substitui NULL por valor padrão.
+SELECT nome, COALESCE(sexo,'Não informado') AS sexo
+FROM pessoas;
+-- Substitui NULL por valor padrão (veja Facebookson de Oliveira).
 
-SELECT NULLIF(nota1,0) AS nota_ajustada
-FROM notas;
--- Retorna NULL se nota1 for igual a 0.
+SELECT id, NULLIF(id,0) AS id_ajustado
+FROM pares;
+-- Retorna NULL se id for igual a 0.
 ```
 
 ---
@@ -88,10 +104,11 @@ FROM notas;
 
 ```sql
 WITH medias AS (
-  SELECT id, (nota1+nota2)/2 AS media FROM notas
+  SELECT id, (tentativa1 + tentativa2) / 2.0 AS media FROM notas
 )
 SELECT id,
        CASE 
+         WHEN media IS NULL THEN 'Falta nota'
          WHEN media >= 7 THEN 'Aprovado'
          ELSE 'Reprovado'
        END AS status
@@ -99,18 +116,21 @@ FROM medias;
 -- Usa operadores e CASE em pipeline.
 ```
 
+> Sem a linha do `IS NULL`, quem não tem uma das notas cairia no `ELSE` e sairia como
+> reprovado.
+
 ---
 
 ## ⚫ Exercícios (múltipla escolha)
 
 ### 1) Operadores em arrays
 
-Como verificar se `idade` é maior que todos os valores de um array?
+Como verificar se `salario` é maior que todos os valores de um array?
 
-A) `SELECT * FROM pessoas WHERE idade > ALL(ARRAY[18,25,30]);`
-B) `SELECT * FROM pessoas WHERE idade ANY(ARRAY[18,25,30]);`
-C) `SELECT * FROM pessoas WHERE idade IN ALL(18,25,30);`
-D) `SELECT * FROM pessoas WHERE idade ALL > ARRAY[18,25,30];`
+A) `SELECT * FROM salarios WHERE salario > ALL(ARRAY[800,900,1000]);`
+B) `SELECT * FROM salarios WHERE salario ANY(ARRAY[800,900,1000]);`
+C) `SELECT * FROM salarios WHERE salario IN ALL(800,900,1000);`
+D) `SELECT * FROM salarios WHERE salario ALL > ARRAY[800,900,1000];`
 
 ✅ **Resposta:** A
 
@@ -118,27 +138,29 @@ D) `SELECT * FROM pessoas WHERE idade ALL > ARRAY[18,25,30];`
 
 ### 2) JSON
 
-Qual consulta extrai corretamente o campo `email` de uma coluna JSON chamada `dados`?
+Qual consulta extrai, **como texto**, o campo `email` de uma coluna JSON chamada `dados`?
 
-A) `SELECT dados.email FROM pessoas2;`
-B) `SELECT dados->'email' FROM pessoas2;`
-C) `SELECT dados->>'email' FROM pessoas2;`
-D) `SELECT email(dados) FROM pessoas2;`
+A) `SELECT dados.email FROM pessoas_json;`
+B) `SELECT dados->'email' FROM pessoas_json;`
+C) `SELECT dados->>'email' FROM pessoas_json;`
+D) `SELECT email(dados) FROM pessoas_json;`
 
 ✅ **Resposta:** C
+
+> *Nota:* B devolve o valor ainda como JSON, com as aspas.
 
 ---
 
 ### 3) CASE aninhado
 
-Como classificar corretamente jovens que começam com "B" de forma especial?
+Como classificar de forma especial os nascidos de 2000 em diante cujo nome começa com "T"?
 
 A)
 
 ```sql
 SELECT nome,
-CASE WHEN idade BETWEEN 18 AND 29
-     THEN CASE WHEN nome LIKE 'B%' THEN 'Jovem B'
+CASE WHEN dt_nast >= '2000-01-01'
+     THEN CASE WHEN nome LIKE 'T%' THEN 'Jovem T'
                ELSE 'Jovem'
           END
      ELSE 'Outro'
@@ -150,7 +172,7 @@ B)
 
 ```sql
 SELECT nome,
-IF idade BETWEEN 18 AND 29 AND nome LIKE 'B%' THEN 'Jovem B' ELSE 'Outro'
+IF dt_nast >= '2000-01-01' AND nome LIKE 'T%' THEN 'Jovem T' ELSE 'Outro'
 FROM pessoas;
 ```
 
@@ -158,14 +180,14 @@ C)
 
 ```sql
 SELECT nome,
-SWITCH(idade, '18-29','Jovem B') FROM pessoas;
+SWITCH(dt_nast, '2000-01-01','Jovem T') FROM pessoas;
 ```
 
 D)
 
 ```sql
 SELECT nome,
-idade BETWEEN 18 AND 29 ? 'Jovem' : 'Outro'
+dt_nast >= '2000-01-01' ? 'Jovem' : 'Outro'
 FROM pessoas;
 ```
 
@@ -194,10 +216,11 @@ A)
 
 ```sql
 WITH medias AS (
-  SELECT id, (nota1+nota2)/2 AS media FROM notas
+  SELECT id, (tentativa1 + tentativa2) / 2.0 AS media FROM notas
 )
 SELECT id,
-CASE WHEN media >= 7 THEN 'Aprovado'
+CASE WHEN media IS NULL THEN 'Falta nota'
+     WHEN media >= 7 THEN 'Aprovado'
      ELSE 'Reprovado'
 END
 FROM medias;

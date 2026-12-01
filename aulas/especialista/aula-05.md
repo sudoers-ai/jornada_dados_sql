@@ -1,19 +1,15 @@
-Boa 👌 agora vamos montar a **Aula 5 – Nível Especialista**, ainda sobre **WHERE e ORDER BY**, mas explorando cenários em que esses comandos aparecem combinados com recursos mais avançados do PostgreSQL.
+# Aula 5 – SQL Especialista (WHERE e ORDER BY em Cenários Avançados)
+
+Banco: **liga_sudoers**  
+Tabelas: `pessoas`, `salarios`, `notas`
 
 👉 Aqui entram:
 
 * **Window Functions com ORDER BY** (`ROW_NUMBER`, `RANK`, `DENSE_RANK`)
 * **Filtros com subqueries correlacionadas em WHERE**
 * **Uso de FILTER em agregações**
-* **ORDER BY em CTEs e subqueries**
+* **ORDER BY em CTEs**
 * **Cláusulas avançadas com DISTINCT ON + ORDER BY**
-
----
-
-# Aula 5 – SQL Especialista (WHERE e ORDER BY em Cenários Avançados)
-
-Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`
 
 ---
 
@@ -21,18 +17,20 @@ Tabelas: `pessoas`, `salarios`, `notas`
 
 ### 1) Window Functions com ORDER BY
 ```sql
-SELECT nome, salario,
+SELECT cpf, salario,
        ROW_NUMBER() OVER (ORDER BY salario DESC) AS posicao
 FROM salarios;
 -- Numera cada linha conforme o salário (ranking).
 ````
 
 ```sql
-SELECT nome, salario,
-       RANK() OVER (ORDER BY salario DESC) AS ranking,
-       DENSE_RANK() OVER (ORDER BY salario DESC) AS ranking_denso
-FROM salarios;
+SELECT id, tentativa1,
+       RANK() OVER (ORDER BY tentativa1 DESC) AS ranking,
+       DENSE_RANK() OVER (ORDER BY tentativa1 DESC) AS ranking_denso
+FROM notas
+WHERE tentativa1 IS NOT NULL;
 -- RANK deixa "buracos" em empates, DENSE_RANK não.
+-- Os salários não têm empate; por isso o exemplo usa as notas.
 ```
 
 ---
@@ -40,12 +38,12 @@ FROM salarios;
 ### 2) Subquery correlacionada no WHERE
 
 ```sql
-SELECT nome, idade
-FROM pessoas p
-WHERE idade > (
-  SELECT AVG(idade) FROM pessoas WHERE cidade = p.cidade
+SELECT cpf, depart, salario
+FROM salarios s
+WHERE salario > (
+  SELECT AVG(salario) FROM salarios WHERE depart = s.depart
 );
--- Pessoas mais velhas que a média da sua própria cidade.
+-- Salários acima da média do seu próprio departamento.
 ```
 
 ---
@@ -54,10 +52,11 @@ WHERE idade > (
 
 ```sql
 SELECT 
-  COUNT(*) FILTER (WHERE idade < 18) AS menores,
-  COUNT(*) FILTER (WHERE idade >= 18) AS adultos
+  COUNT(*) FILTER (WHERE dt_nast < '2000-01-01') AS antes_de_2000,
+  COUNT(*) FILTER (WHERE dt_nast >= '2000-01-01') AS de_2000_em_diante
 FROM pessoas;
 -- Conta por categorias usando filtros no agregador.
+-- Quem está sem data (NULL) não entra em nenhuma das duas.
 ```
 
 ---
@@ -66,7 +65,7 @@ FROM pessoas;
 
 ```sql
 WITH top_salarios AS (
-  SELECT nome, salario
+  SELECT cpf, salario
   FROM salarios
   ORDER BY salario DESC
   LIMIT 5
@@ -80,10 +79,10 @@ SELECT * FROM top_salarios;
 ### 5) DISTINCT ON + ORDER BY
 
 ```sql
-SELECT DISTINCT ON (cidade) nome, idade, cidade
-FROM pessoas
-ORDER BY cidade, idade DESC;
--- Retorna apenas 1 pessoa por cidade (a mais velha).
+SELECT DISTINCT ON (depart) cpf, salario, depart
+FROM salarios
+ORDER BY depart, salario DESC;
+-- Retorna apenas 1 linha por departamento (a de maior salário).
 ```
 
 ---
@@ -92,12 +91,12 @@ ORDER BY cidade, idade DESC;
 
 ### 1) Window Functions
 
-Qual consulta gera um ranking contínuo (sem buracos em empates)?
+Qual consulta gera um ranking em que os empatados dividem a mesma posição, sem buracos na numeração?
 
-A) `ROW_NUMBER() OVER (ORDER BY salario DESC)`
-B) `RANK() OVER (ORDER BY salario DESC)`
-C) `DENSE_RANK() OVER (ORDER BY salario DESC)`
-D) `NTILE(2) OVER (ORDER BY salario DESC)`
+A) `SELECT id, ROW_NUMBER() OVER (ORDER BY tentativa1 DESC) FROM notas WHERE tentativa1 IS NOT NULL;`
+B) `SELECT id, RANK() OVER (ORDER BY tentativa1 DESC) FROM notas WHERE tentativa1 IS NOT NULL;`
+C) `SELECT id, DENSE_RANK() OVER (ORDER BY tentativa1 DESC) FROM notas WHERE tentativa1 IS NOT NULL;`
+D) `SELECT id, NTILE(2) OVER (ORDER BY tentativa1 DESC) FROM notas WHERE tentativa1 IS NOT NULL;`
 
 ✅ **Resposta:** C
 
@@ -105,33 +104,33 @@ D) `NTILE(2) OVER (ORDER BY salario DESC)`
 
 ### 2) Subquery correlacionada
 
-Queremos pessoas com idade acima da média de sua própria cidade. Qual consulta é correta?
+Queremos os salários acima da média do seu próprio departamento. Qual consulta é correta?
 
 A)
 
 ```sql
-SELECT nome, idade FROM pessoas p
-WHERE idade > (SELECT AVG(idade) FROM pessoas);
+SELECT cpf, salario FROM salarios s
+WHERE salario > (SELECT AVG(salario) FROM salarios);
 ```
 
 B)
 
 ```sql
-SELECT nome, idade FROM pessoas p
-WHERE idade > (SELECT AVG(idade) FROM pessoas WHERE cidade = p.cidade);
+SELECT cpf, salario FROM salarios s
+WHERE salario > (SELECT AVG(salario) FROM salarios WHERE depart = s.depart);
 ```
 
 C)
 
 ```sql
-SELECT nome, idade FROM pessoas WHERE idade > ALL(SELECT AVG(idade) FROM pessoas);
+SELECT cpf, salario FROM salarios WHERE salario > ALL(SELECT AVG(salario) FROM salarios);
 ```
 
 D)
 
 ```sql
-SELECT nome, idade FROM pessoas p
-WHERE EXISTS (SELECT AVG(idade) FROM pessoas WHERE cidade = p.cidade);
+SELECT cpf, salario FROM salarios s
+WHERE EXISTS (SELECT AVG(salario) FROM salarios WHERE depart = s.depart);
 ```
 
 ✅ **Resposta:** B
@@ -140,30 +139,30 @@ WHERE EXISTS (SELECT AVG(idade) FROM pessoas WHERE cidade = p.cidade);
 
 ### 3) FILTER
 
-Qual consulta conta apenas adultos (>=18 anos)?
+Qual consulta conta apenas quem nasceu de 2000 em diante?
 
 A)
 
 ```sql
-SELECT COUNT(*) FILTER (WHERE idade >= 18) FROM pessoas;
+SELECT COUNT(*) FILTER (WHERE dt_nast >= '2000-01-01') FROM pessoas;
 ```
 
 B)
 
 ```sql
-SELECT COUNT(idade >= 18) FROM pessoas;
+SELECT COUNT(dt_nast >= '2000-01-01') FROM pessoas;
 ```
 
 C)
 
 ```sql
-SELECT COUNT(*) FROM pessoas WHERE idade >= 18 FILTER;
+SELECT COUNT(*) FROM pessoas WHERE dt_nast >= '2000-01-01' FILTER;
 ```
 
 D)
 
 ```sql
-SELECT COUNT(idade) FILTER idade >= 18 FROM pessoas;
+SELECT COUNT(dt_nast) FILTER dt_nast >= '2000-01-01' FROM pessoas;
 ```
 
 ✅ **Resposta:** A
@@ -172,32 +171,32 @@ SELECT COUNT(idade) FILTER idade >= 18 FROM pessoas;
 
 ### 4) DISTINCT ON
 
-Qual consulta retorna apenas a pessoa mais velha de cada cidade?
+Qual consulta retorna apenas o maior salário de cada departamento?
 
 A)
 
 ```sql
-SELECT DISTINCT ON (cidade) nome, idade, cidade
-FROM pessoas
-ORDER BY cidade, idade DESC;
+SELECT DISTINCT ON (depart) cpf, salario, depart
+FROM salarios
+ORDER BY depart, salario DESC;
 ```
 
 B)
 
 ```sql
-SELECT nome, idade, cidade FROM pessoas GROUP BY cidade;
+SELECT cpf, salario, depart FROM salarios GROUP BY depart;
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas WHERE idade = MAX(idade) GROUP BY cidade;
+SELECT * FROM salarios WHERE salario = MAX(salario) GROUP BY depart;
 ```
 
 D)
 
 ```sql
-SELECT nome, idade FROM pessoas ORDER BY cidade DESC;
+SELECT cpf, salario FROM salarios ORDER BY depart DESC;
 ```
 
 ✅ **Resposta:** A
@@ -212,7 +211,7 @@ A)
 
 ```sql
 WITH top3 AS (
-  SELECT nome, salario
+  SELECT cpf, salario
   FROM salarios
   ORDER BY salario DESC
   LIMIT 3
@@ -223,19 +222,19 @@ SELECT * FROM top3;
 B)
 
 ```sql
-SELECT nome, salario FROM salarios LIMIT 3;
+SELECT cpf, salario FROM salarios LIMIT 3;
 ```
 
 C)
 
 ```sql
-SELECT nome, salario FROM salarios ORDER BY salario ASC LIMIT 3;
+SELECT cpf, salario FROM salarios ORDER BY salario ASC LIMIT 3;
 ```
 
 D)
 
 ```sql
-SELECT nome, salario FROM salarios GROUP BY nome ORDER BY salario DESC;
+SELECT cpf, salario FROM salarios GROUP BY cpf ORDER BY salario DESC;
 ```
 
 ✅ **Resposta:** A
