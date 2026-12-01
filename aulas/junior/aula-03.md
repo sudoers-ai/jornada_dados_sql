@@ -107,3 +107,30 @@ SELECT ...
 * **EXCEPT** = pega o que sobra de A quando tiramos o que existe em B.
 
 ---
+
+## ✔️ Confira a aula 3
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=3 n=junior
+```
+
+```text
+Aula 3, Júnior  aulas/junior/aula-03.md
+
+✅ pares: 5 linhas, como vieram
+✅ impares: 6 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+
+Tudo certo. Marque a aula: make feito e=3 n=junior
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=3 n=junior
+make status
+```

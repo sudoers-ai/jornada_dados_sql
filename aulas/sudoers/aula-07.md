@@ -138,3 +138,32 @@ WHERE cliente_id = 123;
 
 📺 **Vídeo complementar:**  
 [Aula 07 – Atualizando dados no SQL](https://www.youtube.com/watch?v=u8C4WDZ1y5s&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=10) 
+
+---
+
+## ✔️ Confira a aula 7
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=7 n=sudoers
+```
+
+```text
+Aula 7, Sudoers  aulas/sudoers/aula-07.md
+
+✅ o email da cliente 1 mudou e foi auditado
+
+Tudo certo. Marque a aula: make feito e=7 n=sudoers
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=7 n=sudoers
+make status
+```

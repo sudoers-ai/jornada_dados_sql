@@ -306,3 +306,32 @@ SELECT nome, idade() FROM pessoas;
 * **Regex** deixa os filtros textuais extremamente flexíveis.
 * Funções de data (`AGE`, `DATE_TRUNC`, `EXTRACT`) são essenciais em cenários reais.
 
+---
+
+## ✔️ Confira a aula 1
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=1 n=especialista
+```
+
+```text
+Aula 1, Especialista  aulas/especialista/aula-01.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=1 n=especialista
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=1 n=especialista
+make status
+```

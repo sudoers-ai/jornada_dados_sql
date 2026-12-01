@@ -99,3 +99,34 @@ WHERE id NOT IN (SELECT DISTINCT cliente_id FROM pedidos);
 
 📺 **Vídeo complementar:**  
 [Aula 08 – Removendo dados no SQL](https://www.youtube.com/watch?v=qQ4PyIbYOnk&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=11) 
+
+---
+
+## ✔️ Confira a aula 8
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=8 n=pleno
+```
+
+```text
+Aula 8, Pleno  aulas/pleno/aula-08.md
+
+✅ João, inativo e com mais de 40 anos, foi removido
+✅ só sobraram os pedidos 1, 3 e 5
+✅ Lucas, que não tem pedido, foi removido
+
+Tudo certo. Marque a aula: make feito e=8 n=pleno
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=8 n=pleno
+make status
+```

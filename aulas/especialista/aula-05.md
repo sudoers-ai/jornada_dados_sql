@@ -248,3 +248,34 @@ SELECT cpf, salario FROM salarios GROUP BY cpf ORDER BY salario DESC;
 * `FILTER` simplifica agregações condicionais.
 * `DISTINCT ON` (PostgreSQL) é ótimo para pegar “o primeiro de cada grupo” sem precisar de window functions.
 * Sempre use **CTEs com ORDER BY + LIMIT** para criar subconjuntos prontos para análise.
+
+---
+
+## ✔️ Confira a aula 5
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=5 n=especialista
+```
+
+```text
+Aula 5, Especialista  aulas/especialista/aula-05.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ notas: 22 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=5 n=especialista
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=5 n=especialista
+make status
+```

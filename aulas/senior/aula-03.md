@@ -278,3 +278,32 @@ WHERE cpf NOT IN (SELECT cpf FROM salarios);
 * Sempre verifique a ordem de precedência: `INTERSECT` roda antes de `UNION`.
 
 ---
+
+## ✔️ Confira a aula 3
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=3 n=senior
+```
+
+```text
+Aula 3, Sênior  aulas/senior/aula-03.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ notas: 22 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=3 n=senior
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=3 n=senior
+make status
+```

@@ -229,3 +229,33 @@ D) Substitui a necessidade de índices.
 * Pense como Guardião: não basta “funcionar”, tem que ser **eficiente e seguro**.
 
 ---
+
+## ✔️ Confira a aula 2
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=2 n=sudoers
+```
+
+```text
+Aula 2, Sudoers  aulas/sudoers/aula-02.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ o índice em pessoas(cpf) existe
+✅ salarios_historico tem 9 linhas em cada partição
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=2 n=sudoers
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=2 n=sudoers
+make status
+```

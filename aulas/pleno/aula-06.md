@@ -128,3 +128,34 @@ DO UPDATE SET
 📺 **Vídeo complementar:**  
 [Aula 06 – Inserindo dados no SQL](https://www.youtube.com/watch?v=Hj2rkoiW8WY&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=9)
 
+---
+
+## ✔️ Confira a aula 6
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=6 n=pleno
+```
+
+```text
+Aula 6, Pleno  aulas/pleno/aula-06.md
+
+✅ Juliana entrou só com nome e email, e ficou ativa
+✅ clientes_backup tem os clientes copiados
+✅ Paulo entrou com nome e email ajustados por função
+✅ o cliente 1 foi atualizado pelo UPSERT
+
+Tudo certo. Marque a aula: make feito e=6 n=pleno
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=6 n=pleno
+make status
+```

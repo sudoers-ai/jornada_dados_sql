@@ -284,3 +284,35 @@ SELECT * FROM datas WHERE data IN (5) ORDER BY data DESC;
 ## ✅ Próximo passo
 
 Quando finalizar o **iniciante**, vamos para o **intermediário**, ainda com base nas mesmas tabelas do seu DDL.
+
+---
+
+## ✔️ Confira a aula 1
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=1 n=junior
+```
+
+```text
+Aula 1, Júnior  aulas/junior/aula-01.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ pares: 5 linhas, como vieram
+✅ datas: 3 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=1 n=junior
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=1 n=junior
+make status
+```

@@ -107,6 +107,14 @@ def sem_ponto_e_virgula(sql):
     return bool(linhas) and not linhas[-1].endswith((";", "\\.")) and not linhas[-1].startswith("\\")
 
 
+def barra_no_meio(sql):
+    """Verdadeiro se um comando \\ do psql nao termina o bloco: colado num terminal com
+    bracketed paste, ele engole as linhas seguintes, e o teste por stdin nao percebe."""
+    linhas = [re.sub(r"\s+--.*$", "", l).strip() for l in sql.split("\n")]
+    linhas = [l for l in linhas if l and not l.startswith("--")]
+    return any(re.search(r"(^|\s)\\[a-z]", l) for l in linhas[:-1])
+
+
 def executar(banco, itens):
     """Cola os itens numa sessao unica; devolve lista de (erros, saida)."""
     roteiro = []
@@ -131,6 +139,8 @@ def executar(banco, itens):
              if re.search(r"\b(ERROR|FATAL)\b|invalid command|unterminated", x)]
         if sem_ponto_e_virgula(itens[n]["sql"]):
             e.insert(0, "o bloco nao termina com ;")
+        if barra_no_meio(itens[n]["sql"]):
+            e.insert(0, "um comando \\ no meio do bloco engole o resto quando colado: ponha um por bloco")
         res.append((e, saida.get(str(n), "")))
     return res
 

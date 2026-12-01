@@ -1,0 +1,5 @@
+# os scripts rodam em Linux: final de linha LF mesmo se o clone for feito no Windows
+*.sh text eol=lf
+Makefile text eol=lf
+scripts/aulas.txt text eol=lf
+infra/inputrc text eol=lf

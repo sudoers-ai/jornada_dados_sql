@@ -259,3 +259,36 @@ SELECT id, CASE WHEN media THEN 'Aprovado' END FROM notas;
 * `CASE` pode ser aninhado para regras complexas.
 * `COALESCE` substitui valores nulos; `NULLIF` evita divisões por zero ou regras específicas.
 * Combine operadores com CTEs para criar **pipelines claros e expressivos**.
+
+---
+
+## ✔️ Confira a aula 4
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=4 n=especialista
+```
+
+```text
+Aula 4, Especialista  aulas/especialista/aula-04.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ notas: 22 linhas, como vieram
+✅ pares: 5 linhas, como vieram
+✅ pessoas_json tem 2 registros com endereço
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=4 n=especialista
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=4 n=especialista
+make status
+```

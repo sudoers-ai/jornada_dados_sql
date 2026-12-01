@@ -277,3 +277,35 @@ D) `SELECT email(dados) FROM pessoas_json;`
 * No nível Sudoers, não basta saber rodar queries: é preciso **garantir performance, segurança e manutenibilidade**.
 
 ---
+
+## ✔️ Confira a aula 1
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=1 n=sudoers
+```
+
+```text
+Aula 1, Sudoers  aulas/sudoers/aula-01.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ o índice parcial existe
+✅ a função maioridade existe
+✅ o RLS está ligado em salarios_seguros, com a política
+✅ pessoas_json tem 2 registros
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=1 n=sudoers
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=1 n=sudoers
+make status
+```

@@ -167,3 +167,32 @@ Exemplo: logando inserções no MLflow para rastrear datasets de treino.
 📺 **Vídeo complementar:**  
 [Aula 06 – Inserindo dados no SQL](https://www.youtube.com/watch?v=Hj2rkoiW8WY&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=9)
 
+---
+
+## ✔️ Confira a aula 6
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=6 n=sudoers
+```
+
+```text
+Aula 6, Sudoers  aulas/sudoers/aula-06.md
+
+✅ o gatilho registrou o INSERT de Maria
+✅ o MERGE inseriu Ana sem duplicar Maria
+
+Tudo certo. Marque a aula: make feito e=6 n=sudoers
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=6 n=sudoers
+make status
+```

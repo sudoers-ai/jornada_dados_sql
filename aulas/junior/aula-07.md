@@ -93,3 +93,34 @@ SELECT * FROM clientes ORDER BY id;
 
 📺 **Vídeo complementar:**  
 [Aula 07 – Atualizando dados no SQL](https://www.youtube.com/watch?v=u8C4WDZ1y5s&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=10) 
+
+---
+
+## ✔️ Confira a aula 7
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=7 n=junior
+```
+
+```text
+Aula 7, Júnior  aulas/junior/aula-07.md
+
+✅ o cliente 1 está com 30 anos
+✅ o cliente 2 se chama Maria Souza
+✅ o cliente 3 mudou de nome e de email
+
+Tudo certo. Marque a aula: make feito e=7 n=junior
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=7 n=junior
+make status
+```

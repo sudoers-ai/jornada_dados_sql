@@ -157,3 +157,32 @@ batch.size=1000
 📺 **Vídeo complementar:**  
 [Aula 06 – Inserindo dados no SQL](https://www.youtube.com/watch?v=Hj2rkoiW8WY&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ&index=9)
 
+---
+
+## ✔️ Confira a aula 6
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=6 n=especialista
+```
+
+```text
+Aula 6, Especialista  aulas/especialista/aula-06.md
+
+✅ vendas é particionada e tem a partição vendas_2025
+✅ a venda caiu na partição vendas_2025
+
+Tudo certo. Marque a aula: make feito e=6 n=especialista
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo. Confira **antes** de ir para outra aula
+de 6 a 8, que recria as mesmas tabelas.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=6 n=especialista
+make status
+```

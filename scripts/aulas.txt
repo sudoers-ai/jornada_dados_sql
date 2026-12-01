@@ -1,0 +1,94 @@
+# Conferencias do `make conferir e=N n=NIVEL`, uma por linha:
+#   nivel|aula|usa|tabelas do curso que a aula usa||
+#   nivel|aula|deixa|o que tem que estar no banco|SELECT que devolve t|titulo do roteiro
+# O SELECT tem que aceitar quem repetiu um comando da aula.
+junior|1|usa|pessoas salarios pares datas||
+junior|2|usa|pessoas salarios||
+junior|3|usa|pares impares||
+junior|4|usa|pessoas salarios notas||
+junior|5|usa|pessoas salarios notas||
+junior|6|deixa|clientes tem Maria Silva|SELECT count(*) > 0 FROM clientes WHERE nome = 'Maria Silva' AND idade = 28|Inserindo um cliente:
+junior|6|deixa|clientes tem João, Ana e Pedro|SELECT count(DISTINCT nome) = 3 FROM clientes WHERE nome IN ('João Souza','Ana Costa','Pedro Lima')|Inserindo múltiplos registros
+junior|6|deixa|clientes tem Lucas Rocha, com id automático|SELECT count(*) > 0 FROM clientes WHERE nome = 'Lucas Rocha' AND id IS NOT NULL|Inserindo em todas as colunas
+junior|6|deixa|clientes_backup tem só quem passa de 30 anos|SELECT count(*) > 0 AND min(idade) > 30 FROM clientes_backup|Inserindo a partir de SELECT
+junior|7|deixa|o cliente 1 está com 30 anos|SELECT idade = 30 FROM clientes WHERE id = 1|Atualizando a idade de um cliente:
+junior|7|deixa|o cliente 2 se chama Maria Souza|SELECT nome = 'Maria Souza' FROM clientes WHERE id = 2|Atualizando uma única coluna
+junior|7|deixa|o cliente 3 mudou de nome e de email|SELECT nome = 'João Pedro' AND email = 'joao.pedro@email.com' FROM clientes WHERE id = 3|Atualizando múltiplas colunas
+junior|8|deixa|o cliente 1 foi removido, e só ele entre os ativos|SELECT count(*) FILTER (WHERE id = 1) = 0 AND count(*) FILTER (WHERE id IN (2,4)) = 2 FROM clientes|Removendo um cliente específico
+junior|8|deixa|não sobrou cliente inativo|SELECT count(*) > 0 AND bool_and(ativo) FROM clientes|Removendo com base em condições
+pleno|1|usa|pessoas salarios datas||
+pleno|2|usa|pessoas salarios notas||
+pleno|3|usa|pares impares notas pessoas salarios||
+pleno|4|usa|pessoas salarios||
+pleno|5|usa|pessoas notas||
+pleno|6|deixa|Juliana entrou só com nome e email, e ficou ativa|SELECT count(*) > 0 FROM clientes WHERE nome = 'Juliana Prado' AND idade IS NULL AND ativo|Inserindo apenas em algumas colunas
+pleno|6|deixa|clientes_backup tem os clientes copiados|SELECT count(DISTINCT nome) >= 2 FROM clientes_backup|Inserindo várias linhas de SELECT
+pleno|6|deixa|Paulo entrou com nome e email ajustados por função|SELECT count(*) > 0 FROM clientes WHERE nome = 'Paulo Almeida' AND email = 'paulo@email.com'|Inserindo com funções
+pleno|6|deixa|o cliente 1 foi atualizado pelo UPSERT|SELECT nome = 'Novo Nome' AND email = 'novo@email.com' FROM clientes WHERE id = 1|Inserindo com conflito (UPSERT)
+pleno|7|deixa|a cliente 2 mudou de nome e de email|SELECT upper(nome) = 'MARIA SOUZA' AND email = 'maria.souza@email.com' FROM clientes WHERE id = 2|Atualizando várias colunas
+pleno|7|deixa|Carlos, com mais de 40 anos, está inativo|SELECT NOT ativo FROM clientes WHERE id = 1|Atualizações condicionais
+pleno|7|deixa|Ana, que faz aniversário em janeiro, ficou um ano mais velha|SELECT idade > 25 FROM clientes WHERE id = 3|Atualizando com expressões
+pleno|7|deixa|os eletrônicos subiram de preço, e a papelaria não|SELECT count(*) FILTER (WHERE id = 1 AND preco > 3500) = 1 AND count(*) FILTER (WHERE id = 3 AND preco = 15) = 1 FROM produtos|Usando operadores no UPDATE
+pleno|7|deixa|os nomes dos clientes ativos estão em maiúsculas|SELECT bool_and(nome = upper(nome)) FROM clientes WHERE ativo|Usando funções
+pleno|8|deixa|João, inativo e com mais de 40 anos, foi removido|SELECT count(*) FILTER (WHERE nome = 'João Souza') = 0 AND count(*) FILTER (WHERE nome = 'Pedro Lima') = 1 FROM clientes|Removendo com múltiplas condições
+pleno|8|deixa|só sobraram os pedidos 1, 3 e 5|SELECT string_agg(id::text, ',' ORDER BY id) = '1,3,5' FROM pedidos|Removendo com operadores relacionais
+pleno|8|deixa|Lucas, que não tem pedido, foi removido|SELECT count(*) FILTER (WHERE nome = 'Lucas Rocha') = 0 AND count(*) > 0 FROM clientes|Remoção baseada em outra tabela (subconsulta)
+senior|1|usa|pessoas salarios||
+senior|2|usa|pessoas notas salarios||
+senior|3|usa|pessoas notas salarios||
+senior|4|usa|pessoas salarios notas||
+senior|5|usa|pessoas salarios||
+senior|6|deixa|clientes tem os três do INSERT em lote|SELECT count(*) = 3 FROM clientes WHERE email IN ('joao@email.com','carla@email.com','paulo@email.com')|1. Múltiplos registros de uma vez
+senior|6|deixa|o COPY trouxe Bruno e Daniela|SELECT count(*) = 2 FROM clientes WHERE email IN ('bruno@email.com','daniela@email.com')|2. Comando COPY (PostgreSQL)
+senior|6|deixa|a importação pelo psql trouxe Elisa|SELECT count(*) = 1 FROM clientes WHERE email = 'elisa@email.com'|3. Inserindo via ferramenta externa (psql)
+senior|6|deixa|a transação gravou os dois pedidos|SELECT count(DISTINCT cliente_id) = 2 FROM pedidos|Inserções dentro de transações
+senior|6|deixa|o INSERT com RETURNING gravou mais um cliente|SELECT count(*) > 0 FROM clientes WHERE email NOT IN ('joao@email.com','carla@email.com','paulo@email.com','bruno@email.com','daniela@email.com','elisa@email.com','igor@email.com','lia@email.com')|Inserindo com retorno de valores
+senior|6|deixa|o lote trouxe Igor e Lia, sem duplicar Carla|SELECT count(*) FILTER (WHERE email IN ('igor@email.com','lia@email.com')) = 2 AND count(*) FILTER (WHERE email = 'carla@email.com') = 1 FROM clientes|Exemplo prático de carga massiva
+senior|7|deixa|os emails vieram da tabela atualizacoes|SELECT count(*) = 2 FROM clientes c JOIN atualizacoes a ON a.id_cliente = c.id AND a.novo_email = c.email|Atualizando com subconsulta
+senior|7|deixa|cada cliente tem a sua faixa etária|SELECT string_agg(categoria, ',' ORDER BY id) = 'Jovem,Adulto,Sênior' FROM clientes|Atualizando com CASE
+senior|7|deixa|os eletrônicos subiram de preço, e os móveis não|SELECT count(*) FILTER (WHERE id = 1 AND preco > 3000) = 1 AND count(*) FILTER (WHERE id = 3 AND preco = 480) = 1 FROM produtos|Atualização com CTE (Common Table Expression)
+senior|7|deixa|só o pedido 1 está como ENTREGUE|SELECT string_agg(id::text, ',') = '1' FROM pedidos WHERE status = 'ENTREGUE'|Atualizando com JOIN (dependendo do SGBD)
+senior|8|deixa|não há log anterior a 2024|SELECT count(*) > 0 AND min(data_registro) >= '2024-01-01' FROM logs|Remoção em massa
+senior|8|deixa|João, sem compras há mais de dois anos, foi removido|SELECT string_agg(nome, ',' ORDER BY nome) = 'Ana Costa,Maria Silva' FROM clientes|Usando CTE (Common Table Expression)
+senior|8|deixa|o pedido da entrega cancelada foi removido|SELECT string_agg(id::text, ',' ORDER BY id) = '1,3' FROM pedidos|DELETE com JOIN (dependendo do SGBD)
+senior|8|deixa|pelo menos um lote de 100 logs de 2024 foi removido|SELECT count(*) <= 631 AND count(*) >= 365 FROM logs|Estratégias de performance
+especialista|1|usa|pessoas salarios||
+especialista|2|usa|pessoas salarios notas||
+especialista|3|usa|pessoas salarios||
+especialista|3|deixa|cadastro_rh tem as 5 pessoas|SELECT count(*) = 5 FROM cadastro_rh|Antes de começar: a tabela desta aula
+especialista|4|usa|pessoas salarios notas pares||
+especialista|4|deixa|pessoas_json tem 2 registros com endereço|SELECT count(*) = 2 FROM pessoas_json WHERE dados ? 'endereco'|2) Operadores com JSON
+especialista|5|usa|pessoas salarios notas||
+especialista|6|deixa|vendas é particionada e tem a partição vendas_2025|SELECT count(*) = 1 FROM pg_inherits WHERE inhparent = to_regclass('vendas') AND inhrelid = to_regclass('vendas_2025')|Inserção em tabelas particionadas
+especialista|6|deixa|a venda caiu na partição vendas_2025|SELECT count(*) > 0 FROM vendas WHERE tableoid = to_regclass('vendas_2025')|Inserção em tabelas particionadas
+especialista|7|deixa|a transação processou o pedido 1|SELECT status = 'PROCESSADO' FROM pedidos WHERE id = 1|Atualizações em transações
+especialista|7|deixa|os pedidos de 2025 foram reajustados|SELECT min(valor) > 200 AND max(valor) > 300 FROM pedidos WHERE id IN (2,3)|Atualização com CTE em massa
+especialista|7|deixa|o estoque desceu com a soma das vendas|SELECT count(*) FILTER (WHERE produto_id = 10 AND quantidade < 50 AND mod(50 - quantidade, 5) = 0) = 1 AND count(*) FILTER (WHERE produto_id = 20 AND quantidade < 80) = 1 FROM estoque|Atualizações complexas com múltiplas tabelas
+especialista|7|deixa|João, sem compras recentes, está inativo|SELECT NOT ativo FROM clientes WHERE id = 2|Atualizações agendadas
+especialista|8|deixa|a transação removeu o cliente 1 e os pedidos dele|SELECT (SELECT count(*) FROM clientes WHERE id = 1) = 0 AND (SELECT count(*) FROM clientes) > 0 AND (SELECT count(*) FROM pedidos WHERE cliente_id = 1) = 0|Remoções com transações
+especialista|8|deixa|os logs anteriores a 2024 saíram|SELECT count(*) > 0 AND min(data_registro) >= '2024-01-01' FROM logs|Estratégias para grandes volumes
+especialista|8|deixa|staging_clientes foi esvaziada pelo TRUNCATE|SELECT count(*) = 0 FROM staging_clientes|Estratégias para grandes volumes
+especialista|8|deixa|o pedido 3 foi removido pela CTE|SELECT count(*) FILTER (WHERE id = 3) = 0 AND count(*) FILTER (WHERE id = 2) = 1 FROM pedidos|Remoções com CTEs para maior clareza
+sudoers|1|usa|pessoas salarios||
+sudoers|1|deixa|o índice parcial existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_salario_maior_1000' AND indexdef LIKE '%WHERE%'|2) Indexação condicional
+sudoers|1|deixa|a função maioridade existe|SELECT count(*) = 1 FROM pg_proc WHERE proname = 'maioridade'|4) Funções definidas pelo usuário (UDF)
+sudoers|1|deixa|o RLS está ligado em salarios_seguros, com a política|SELECT relrowsecurity AND EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'salarios_seguros') FROM pg_class WHERE oid = to_regclass('salarios_seguros')|5) Segurança com RLS (Row Level Security)
+sudoers|1|deixa|pessoas_json tem 2 registros|SELECT count(*) = 2 FROM pessoas_json WHERE dados ? 'cidade'|6) Consultas híbridas (JSON + SQL)
+sudoers|2|usa|pessoas salarios||
+sudoers|2|deixa|o índice em pessoas(cpf) existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_pessoas_cpf'|3) Índice para acelerar JOIN
+sudoers|2|deixa|salarios_historico tem 9 linhas em cada partição|SELECT (SELECT count(*) FROM salarios_2024) = 9 AND (SELECT count(*) FROM salarios_2025) = 9|5) Particionamento lógico
+sudoers|3|usa|pessoas salarios||
+sudoers|3|deixa|pessoas_filial tem as 4 pessoas|SELECT count(*) = 4 FROM pessoas_filial|Comandos mostrados (comentados)
+sudoers|3|deixa|salarios_filial tem o salário alterado|SELECT salario = 950 FROM salarios_filial WHERE cpf = 340008999|Comandos mostrados (comentados)
+sudoers|4|usa|pessoas||
+sudoers|4|deixa|o índice para LIKE existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_pessoas_nome_pattern'|1) Índices e operadores
+sudoers|4|deixa|perfis tem 3 registros e o índice GIN do JSON|SELECT count(*) = 3 AND EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_perfis_dados_gin') FROM perfis|2) JSONB + índices GIN
+sudoers|4|deixa|o índice GIN do array existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_perfis_tags'|3) Arrays + índices
+sudoers|5|usa|pessoas salarios||
+sudoers|5|deixa|o índice em pessoas(dt_nast) existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_pessoas_dt_nast'|1) Índices e WHERE seletivo
+sudoers|5|deixa|o índice composto em salarios existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_salarios_depart_salario'|2) Índices compostos e ORDER BY
+sudoers|5|deixa|o índice funcional em LOWER(nome) existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_pessoas_nome_lower'|6) Reescrevendo consultas pesadas
+sudoers|6|deixa|o gatilho registrou o INSERT de Maria|SELECT count(*) > 0 FROM clientes_audit a JOIN clientes c ON c.id = a.cliente_id WHERE c.nome = 'Maria Silva' AND a.acao = 'INSERT'|Auditoria e Linhagem
+sudoers|6|deixa|o MERGE inseriu Ana sem duplicar Maria|SELECT count(*) FILTER (WHERE email = 'ana@email.com') = 1 AND count(*) FILTER (WHERE email = 'maria@email.com') >= 1 FROM clientes|Idempotência e confiabilidade
+sudoers|7|deixa|o email da cliente 1 mudou e foi auditado|SELECT count(*) > 0 FROM clientes_audit a JOIN clientes c ON c.id = a.cliente_id WHERE c.email = 'maria.silva@email.com' AND a.coluna_modificada = 'email'|Auditoria e compliance
+sudoers|8|deixa|a cliente 1 foi removida, e a remoção foi auditada|SELECT (SELECT count(*) FROM clientes WHERE id = 1) = 0 AND (SELECT count(*) FROM clientes_audit WHERE cliente_id = 1 AND acao = 'DELETE') > 0|Auditoria e rastreabilidade

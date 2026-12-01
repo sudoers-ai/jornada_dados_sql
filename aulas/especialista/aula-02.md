@@ -281,3 +281,34 @@ D) `PLAN JOIN SELECT * FROM pessoas p JOIN salarios s ON p.cpf = s.cpf;`
 * Prefira **EXISTS (SEMI JOIN)** quando só precisa saber se algo existe.
 * **Funções de tabela** (`generate_series`, `unnest`) são poderosas aliadas.
 * Sempre analise **EXPLAIN ANALYZE** em joins complexos para entender custo.
+
+---
+
+## ✔️ Confira a aula 2
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=2 n=especialista
+```
+
+```text
+Aula 2, Especialista  aulas/especialista/aula-02.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ salarios: 9 linhas, como vieram
+✅ notas: 22 linhas, como vieram
+⚠️  esta aula é só de consultas: não deixa nada no banco para conferir. Compare os seus resultados com os comentários do roteiro.
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=2 n=especialista
+```
+
+Esta aula só consulta: não há o que conferir no banco além das tabelas que ela usa. Os ⚠️ são lembretes.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=2 n=especialista
+make status
+```

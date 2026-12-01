@@ -232,3 +232,33 @@ D) Criar índices automaticamente.
 * Pense como Guardião: não basta saber os operadores — é preciso usá-los de forma **eficiente, segura e escalável**.
 
 ---
+
+## ✔️ Confira a aula 4
+
+No terminal (fora do `psql`), na pasta do repositório:
+
+```bash
+make conferir e=4 n=sudoers
+```
+
+```text
+Aula 4, Sudoers  aulas/sudoers/aula-04.md
+
+✅ pessoas: 11 linhas, como vieram
+✅ o índice para LIKE existe
+✅ perfis tem 3 registros e o índice GIN do JSON
+✅ o índice GIN do array existe
+⚠️  respondeu aos exercícios do fim do roteiro antes de olhar a resposta?
+
+Tudo certo. Marque a aula: make feito e=4 n=sudoers
+```
+
+Cada ✅ é um resultado desta aula no banco. Um ❌ diz qual título deste roteiro resolve, e o `make` termina
+com `make: *** Error 1`: é só o aviso de que falta algo.
+
+Tudo certo? Marque a aula e veja a próxima:
+
+```bash
+make feito e=4 n=sudoers
+make status
+```
