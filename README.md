@@ -426,6 +426,13 @@ O [Curso de SQL Básico](https://www.youtube.com/watch?v=aQd5_vcn18U&list=PLD3-a
 | [21 - Usando GROUP BY e HAVING](https://www.youtube.com/watch?v=OqJ2-qvVWQk&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 6 min | agrupar e filtrar grupos | antes do nível Pleno |
 | [22 - Window Function](https://www.youtube.com/watch?v=Crspo97jZno&list=PLD3-a_5KsN3nuXukrq8kCYtxnZR4FD2nJ) | 10 min | cálculos sobre uma janela de linhas | antes do nível Especialista |
 
+**📖 Artigos**
+
+Para ler com calma, no Medium, ou assistir na playlist
+[A História do Bit](https://www.youtube.com/playlist?list=PLN6BLxkzCZuM) (opcional):
+
+- [Do Petróleo ao SQL](https://medium.com/@aquino.vale/cap%C3%ADtulo-05-a-ind%C3%BAstria-da-transforma%C3%A7%C3%A3o-do-petr%C3%B3leo-ao-sql-fce91374c7b0): o SQL e a transformação dos dados · [📺 vídeo](https://www.youtube.com/watch?v=LEXKfVSdZ2c&list=PLN6BLxkzCZuM)
+
 Deixe seu like e comentário nos vídeos do YouTube, isso ajuda e incentiva nosso trabalho.
 
 ---
