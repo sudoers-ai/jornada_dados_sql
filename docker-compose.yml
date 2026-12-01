@@ -2,7 +2,9 @@ services:
 
 #### Container para Banco de Dados Transacional e Dimensional
   postgres_liga_sudoers:
-    image: postgres:latest
+    # Versao fixa: da 18 em diante a imagem recusa o volume em /var/lib/postgresql/data.
+    # Ja tinha o banco criado com a 17? Veja "Ja usava este repositorio?" no README.
+    image: postgres:${VERSAO_POSTGRES:-16}
     container_name: postgres_liga_sudoers_sql
     environment:
       POSTGRES_USER: $POSTGRES_USER

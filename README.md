@@ -216,6 +216,39 @@ docker compose up -d --build
 docker compose stop
 ````
 
+### 🔁 Já usava este repositório?
+
+A versão do PostgreSQL agora é fixa (16). Antes o repositório pegava sempre a
+mais nova, e as versões 18 em diante não sobem com a configuração deste banco.
+
+**Nunca subiu o banco, ou ele parou de subir com `in 18+, these Docker images`?**
+Não precisa fazer nada além do passo 3 acima.
+
+**Depois de atualizar, o container não sobe?** Veja o motivo:
+
+```bash
+docker logs postgres_liga_sudoers_sql
+```
+
+Se aparecer algo como:
+
+```
+FATAL:  database files are incompatible with server
+DETAIL:  The data directory was initialized by PostgreSQL version 17, which is not compatible with this version 16.16
+```
+
+o seu banco foi criado por outra versão (no exemplo, a 17). **Os dados estão
+guardados.** Escreva essa versão no arquivo `.env` e suba de novo:
+
+```bash
+printf '\nVERSAO_POSTGRES=17\n' >> .env
+docker compose up -d
+```
+
+> Prefere recomeçar com o banco novo? `docker compose down -v` **apaga o banco**
+> e tudo que você criou nele; o `docker compose up -d` seguinte cria outro, com
+> as tabelas do curso.
+
 ---
 
 ## 🛠️ Acessar PostgreSQL
