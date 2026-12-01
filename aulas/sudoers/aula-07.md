@@ -10,6 +10,20 @@ Ele passa a ser uma ferramenta estratégica para **governança, auditoria, compl
 Cada atualização precisa ser rastreável para atender legislações como **LGPD** e **GDPR**.  
 
 ```sql
+DROP TABLE IF EXISTS clientes, clientes_audit CASCADE;
+
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT
+);
+
+INSERT INTO clientes (nome, email, idade)
+VALUES
+    ('Maria Silva', 'maria@email.com', 28),
+    ('Ana Costa', 'ana@email.com', 25);
+
 CREATE TABLE clientes_audit (
     id SERIAL,
     cliente_id INT,
@@ -34,6 +48,22 @@ FOR EACH ROW
 EXECUTE FUNCTION log_updates();
 ```
 
+> As tabelas `clientes` e `clientes_audit` **não vêm com o banco**: elas são criadas aqui,
+> para você praticar sem mexer nas tabelas do curso. O `DROP TABLE ... CASCADE` apaga as
+> de uma aula anterior e o que dependia delas, então dá para refazer este roteiro quantas
+> vezes quiser. Na primeira vez o `psql` avisa `table "clientes" does not exist, skipping`:
+> é normal.
+
+Troque um email e veja a auditoria:
+
+```sql
+UPDATE clientes
+SET email = 'maria.silva@email.com'
+WHERE id = 1;
+
+SELECT cliente_id, coluna_modificada, valor_antigo, valor_novo FROM clientes_audit;
+```
+
 👉 Assim, toda alteração de email fica registrada automaticamente.
 
 ---
@@ -46,9 +76,9 @@ Em arquiteturas de **Big Data e Multicloud**, o `UPDATE` pode envolver múltiplo
 - **BigQuery** → atualizações eficientes em tabelas particionadas.  
 - **Sharding** → distribui updates em nós diferentes.  
 
-Exemplo Delta Lake:
+Exemplo Delta Lake (outra ferramenta, só para ler: não roda no PostgreSQL do curso):
 
-```sql
+```text
 UPDATE delta.`/mnt/datalake/clientes`
 SET ativo = FALSE
 WHERE ultima_compra < '2023-01-01';
@@ -84,13 +114,15 @@ Atualizações também alimentam **pipelines de machine learning**:
 - **Triggers inteligentes**: certos updates podem disparar re-treinos automáticos.  
 - **Time Travel**: reproduzir versões anteriores dos dados para auditoria de modelos.  
 
-Exemplo Delta Lake com Time Travel:
+Exemplo Delta Lake com Time Travel (só para ler):
 
-```sql
+```text
 UPDATE features_churn
 SET score_risco = novo_score
 WHERE cliente_id = 123;
 ```
+
+👉 O `UPDATE` cria uma nova versão da tabela; a anterior continua acessível com `VERSION AS OF`.
 
 ---
 

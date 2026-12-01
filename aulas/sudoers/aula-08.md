@@ -10,6 +10,20 @@ Ele passa a ser parte de um **ecossistema de governança, auditoria, compliance 
 Cada remoção deve ser registrada para compliance (LGPD, GDPR, PCI-DSS).  
 
 ```sql
+DROP TABLE IF EXISTS clientes, clientes_audit CASCADE;
+
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    idade INT
+);
+
+INSERT INTO clientes (nome, email, idade)
+VALUES
+    ('Maria Silva', 'maria@email.com', 28),
+    ('Ana Costa', 'ana@email.com', 25);
+
 CREATE TABLE clientes_audit (
     id SERIAL,
     cliente_id INT,
@@ -33,6 +47,21 @@ FOR EACH ROW
 EXECUTE FUNCTION log_deletes();
 ```
 
+> As tabelas `clientes` e `clientes_audit` **não vêm com o banco**: elas são criadas aqui,
+> para você praticar sem mexer nas tabelas do curso. O `DROP TABLE ... CASCADE` apaga as
+> de uma aula anterior e o que dependia delas, então dá para refazer este roteiro quantas
+> vezes quiser. Na primeira vez o `psql` avisa `table "clientes" does not exist, skipping`:
+> é normal.
+
+Remova um cliente e veja a auditoria:
+
+```sql
+DELETE FROM clientes
+WHERE id = 1;
+
+SELECT cliente_id, acao, origem FROM clientes_audit;
+```
+
 👉 Cada remoção agora é rastreada automaticamente.
 
 ---
@@ -45,9 +74,9 @@ Em arquiteturas **Big Data** ou **Multicloud**, o `DELETE` precisa ser pensado e
 - **BigQuery** → permite deletes eficientes em tabelas particionadas.  
 - **Sharding** → distribui deletes entre múltiplos nós.  
 
-Exemplo em Delta Lake:
+Exemplo em Delta Lake (outra ferramenta, só para ler: não roda no PostgreSQL do curso):
 
-```sql
+```text
 DELETE FROM delta.`/mnt/datalake/clientes`
 WHERE ultima_compra < '2022-01-01';
 ```
@@ -80,9 +109,9 @@ delete_task = PostgresOperator(
 - **Treinamento de modelos** → exclusão de dados corrompidos ou fora de compliance.  
 - **Time Travel** → possibilita reverter deletes e restaurar datasets históricos.  
 
-Exemplo em Delta Lake com Time Travel:
+Exemplo em Delta Lake com Time Travel (só para ler):
 
-```sql
+```text
 DELETE FROM features_churn
 WHERE score_risco IS NULL;
 ```

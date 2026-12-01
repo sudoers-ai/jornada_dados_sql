@@ -1,12 +1,12 @@
-Agora vamos fechar a **Aula 4 – Nível Sudoers 🛡️**, levando operadores no SQL para o nível de **otimização, arquitetura e segurança**.
-Aqui o foco é que o aluno aprenda a pensar como *guardião do banco de dados*: não apenas escrever queries, mas usar operadores de forma eficiente e segura em cenários reais.
+Nesta aula, os operadores do SQL chegam ao nível de **otimização, arquitetura e segurança**.
+O foco é pensar como *guardião do banco de dados*: não apenas escrever queries, mas usar operadores de forma eficiente e segura em cenários reais.
 
 ---
 
 # Aula 4 – Nível Sudoers 🛡️ (Operadores, Performance e Segurança)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
+Tabelas: `pessoas`, `perfis`
 
 ---
 
@@ -14,19 +14,46 @@ Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
 
 ### 1) Índices e operadores
 ```sql
-CREATE INDEX idx_pessoas_nome_pattern ON pessoas (nome text_pattern_ops);
+CREATE INDEX IF NOT EXISTS idx_pessoas_nome_pattern ON pessoas (nome text_pattern_ops);
 SELECT * FROM pessoas WHERE nome LIKE 'A%';
 -- Usando índice para acelerar LIKE com prefixo.
 ````
+
+> As tabelas do curso são pequenas: nelas o PostgreSQL costuma ler tudo (`Seq Scan`)
+> mesmo quando existe índice. O ganho aparece em tabelas grandes.
 
 ---
 
 ### 2) JSONB + índices GIN
 
-```sql
-CREATE INDEX idx_pessoas2_dados_gin ON pessoas2 USING gin (dados jsonb_path_ops);
+Crie uma tabela com uma coluna JSONB e uma coluna de array:
 
-SELECT * FROM pessoas2
+```sql
+DROP TABLE IF EXISTS perfis;
+
+CREATE TABLE perfis (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    dados JSONB,
+    tags TEXT[]
+);
+
+INSERT INTO perfis (nome, dados, tags)
+VALUES
+    ('Anne Frank', '{"cidade": "Recife"}', ARRAY['escritora']),
+    ('Edgar Allan Poe', '{"cidade": "São Paulo"}', ARRAY['escritor', 'dados']),
+    ('Jadice Denovo', '{"cidade": "São Paulo"}', ARRAY['engenheiro', 'sql']);
+```
+
+> A tabela `perfis` **não vem com o banco**: ela é criada aqui, para você praticar
+> sem mexer nas tabelas do curso. O `DROP TABLE` apaga a de uma vez anterior, então
+> dá para refazer este roteiro quantas vezes quiser. Na primeira vez o `psql` avisa
+> `table "perfis" does not exist, skipping`: é normal.
+
+```sql
+CREATE INDEX IF NOT EXISTS idx_perfis_dados_gin ON perfis USING gin (dados jsonb_path_ops);
+
+SELECT * FROM perfis
 WHERE dados @> '{"cidade":"São Paulo"}';
 -- Operador @> (contém) otimizado com índice GIN.
 ```
@@ -36,9 +63,9 @@ WHERE dados @> '{"cidade":"São Paulo"}';
 ### 3) Arrays + índices
 
 ```sql
-CREATE INDEX idx_pessoas2_tags ON pessoas2 USING gin (tags);
+CREATE INDEX IF NOT EXISTS idx_perfis_tags ON perfis USING gin (tags);
 
-SELECT * FROM pessoas2 WHERE tags && ARRAY['engenheiro','dados'];
+SELECT * FROM perfis WHERE tags && ARRAY['engenheiro','dados'];
 -- Usa operador && (interseção de arrays).
 ```
 
@@ -46,9 +73,9 @@ SELECT * FROM pessoas2 WHERE tags && ARRAY['engenheiro','dados'];
 
 ### 4) Operadores e segurança (SQL Injection)
 
-Errado ❌:
+Errado ❌ (trecho de uma função PL/pgSQL, só para ler: não é para colar no `psql`):
 
-```sql
+```text
 EXECUTE 'SELECT * FROM pessoas WHERE nome = ' || user_input;
 ```
 
@@ -57,7 +84,10 @@ Correto ✅ (usando operadores + parâmetros):
 ```sql
 PREPARE stmt(text) AS
 SELECT * FROM pessoas WHERE nome = $1;
-EXECUTE stmt('Vinicius');
+EXECUTE stmt('Anne Frank');
+DEALLOCATE stmt;
+-- O valor vai separado do comando: nunca é lido como SQL.
+-- DEALLOCATE apaga o stmt, para você poder repetir o bloco.
 ```
 
 ---
@@ -67,7 +97,7 @@ EXECUTE stmt('Vinicius');
 ```sql
 EXPLAIN ANALYZE
 SELECT * FROM pessoas
-WHERE idade BETWEEN 20 AND 30
+WHERE dt_nast BETWEEN '1900-01-01' AND '1990-12-31'
   AND nome ~ '^A.*';
 -- Avaliar custo do operador regex + filtro de intervalo.
 ```
@@ -78,11 +108,13 @@ WHERE idade BETWEEN 20 AND 30
 
 ```sql
 -- Pesado (regex sem índice)
-SELECT * FROM pessoas WHERE nome ~* '.*vale.*';
+SELECT * FROM pessoas WHERE nome ~* '.*sid.*';
 
--- Melhor (índice com ILIKE e prefixo)
-SELECT * FROM pessoas WHERE nome ILIKE 'vale%';
+-- Melhor (LIKE com prefixo, que pode usar o índice do item 1)
+SELECT * FROM pessoas WHERE nome LIKE 'Sid%';
 ```
+
+> O `ILIKE` ignora maiúsculas e minúsculas, mas **não** usa o índice do item 1.
 
 ---
 
@@ -108,29 +140,31 @@ Qual consulta aproveita melhor um índice GIN sobre uma coluna JSONB?
 A)
 
 ```sql
-SELECT * FROM pessoas2
+SELECT * FROM perfis
 WHERE dados @> '{"cidade":"São Paulo"}';
 ```
 
 B)
 
 ```sql
-SELECT dados->>'cidade' FROM pessoas2;
+SELECT dados->>'cidade' FROM perfis;
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas2 WHERE CAST(dados->>'cidade' AS text) = 'São Paulo';
+SELECT * FROM perfis WHERE CAST(dados->>'cidade' AS text) = 'São Paulo';
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas2 WHERE dados = 'São Paulo';
+SELECT * FROM perfis WHERE dados = 'São Paulo';
 ```
 
 ✅ **Resposta:** A
+
+> *Nota:* C traz as mesmas linhas, mas não usa o índice GIN.
 
 ---
 
@@ -138,10 +172,10 @@ SELECT * FROM pessoas2 WHERE dados = 'São Paulo';
 
 Qual operador verifica se dois arrays possuem interseção?
 
-A) `@>`
-B) `<@`
-C) `&&`
-D) `=`
+A) O operador `@>`
+B) O operador `<@`
+C) O operador `&&`
+D) O operador `=`
 
 ✅ **Resposta:** C
 
@@ -162,14 +196,17 @@ D) Porque o PostgreSQL não permite.
 
 ### 5) Regex vs ILIKE
 
-Qual opção é mais eficiente para buscar nomes que **começam** com "Vale"?
+Qual opção é mais eficiente para buscar nomes que **começam** com "Sid"?
 
-A) `nome ~* '.*Vale.*'`
-B) `nome ILIKE 'Vale%'`
-C) `nome LIKE '%Vale%'`
-D) `nome REGEXP 'Vale'`
+A) `SELECT * FROM pessoas WHERE nome ~* '.*Sid.*';`
+B) `SELECT * FROM pessoas WHERE nome ILIKE 'Sid%';`
+C) `SELECT * FROM pessoas WHERE nome LIKE '%Sid%';`
+D) `SELECT * FROM pessoas WHERE nome REGEXP 'Sid';`
 
 ✅ **Resposta:** B
+
+> *Nota:* A e C trazem as mesmas linhas neste banco, mas procuram "Sid" em **qualquer
+> posição** do nome. `REGEXP` não existe no PostgreSQL.
 
 ---
 

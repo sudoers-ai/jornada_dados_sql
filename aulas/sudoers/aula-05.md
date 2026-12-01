@@ -1,4 +1,4 @@
-Chegamos ao **Nível Sudoers da Aula 5 🛡️**, onde `WHERE` e `ORDER BY` deixam de ser apenas filtros e ordenadores, e passam a ser **pontos críticos de performance e arquitetura**.
+No **Nível Sudoers 🛡️**, `WHERE` e `ORDER BY` deixam de ser apenas filtros e ordenadores, e passam a ser **pontos críticos de performance e arquitetura**.
 Aqui o foco é: **tuning, segurança e otimização real em bases grandes**.
 
 ---
@@ -6,7 +6,7 @@ Aqui o foco é: **tuning, segurança e otimização real em bases grandes**.
 # Aula 5 – Nível Sudoers 🛡️ (WHERE e ORDER BY em Performance e Arquitetura)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `salarios`, `notas`, `datas`
+Tabelas: `pessoas`, `salarios`
 
 ---
 
@@ -14,24 +14,27 @@ Tabelas: `pessoas`, `salarios`, `notas`, `datas`
 
 ### 1) Índices e WHERE seletivo
 ```sql
-CREATE INDEX idx_pessoas_idade ON pessoas (idade);
+CREATE INDEX IF NOT EXISTS idx_pessoas_dt_nast ON pessoas (dt_nast);
 
 EXPLAIN ANALYZE
-SELECT * FROM pessoas WHERE idade > 40;
--- O PostgreSQL usa o índice para filtrar mais rápido (Index Scan).
+SELECT * FROM pessoas WHERE dt_nast < '1950-01-01';
+-- Numa tabela grande, o PostgreSQL usa o índice para filtrar mais rápido (Index Scan).
 ````
+
+> `pessoas` tem 11 linhas: para tão pouco, o plano costuma mostrar `Seq Scan` (ler tudo),
+> que sai mais barato do que passar pelo índice.
 
 ---
 
 ### 2) Índices compostos e ORDER BY
 
 ```sql
-CREATE INDEX idx_salarios_nome_salario ON salarios (nome, salario);
+CREATE INDEX IF NOT EXISTS idx_salarios_depart_salario ON salarios (depart, salario DESC);
 
-SELECT nome, salario FROM salarios
-WHERE salario > 5000
-ORDER BY nome ASC, salario DESC;
--- Índice cobre filtro + ordenação.
+SELECT depart, salario FROM salarios
+WHERE salario > 900
+ORDER BY depart ASC, salario DESC;
+-- Índice cobre filtro + ordenação: está na mesma ordem do ORDER BY.
 ```
 
 ---
@@ -42,7 +45,7 @@ ORDER BY nome ASC, salario DESC;
 
 ```sql
 SELECT * FROM pessoas
-WHERE EXTRACT(YEAR FROM data_nascimento) = 1990;
+WHERE EXTRACT(YEAR FROM dt_nast) = 2000;
 -- Quebra índice, força full scan.
 ```
 
@@ -50,9 +53,9 @@ WHERE EXTRACT(YEAR FROM data_nascimento) = 1990;
 
 ```sql
 SELECT * FROM pessoas
-WHERE data_nascimento >= '1990-01-01'
-  AND data_nascimento < '1991-01-01';
--- Usa índice de data.
+WHERE dt_nast >= '2000-01-01'
+  AND dt_nast < '2001-01-01';
+-- Pode usar o índice de data.
 ```
 
 ---
@@ -63,8 +66,11 @@ WHERE data_nascimento >= '1990-01-01'
 SET work_mem = '64MB';
 
 EXPLAIN ANALYZE
-SELECT * FROM salarios ORDER BY salario DESC LIMIT 10;
+SELECT * FROM salarios ORDER BY salario DESC;
 -- Ajustar work_mem ajuda a evitar "external sort" em disco.
+
+RESET work_mem;
+-- Volta ao padrão da sessão.
 ```
 
 ---
@@ -87,14 +93,14 @@ ORDER BY salario DESC;
 
 ```sql
 SELECT * FROM pessoas
-WHERE LOWER(nome) = 'vinicius';
+WHERE LOWER(nome) = 'sidney';
 ```
 
 ✅ Melhor (com índice funcional):
 
 ```sql
-CREATE INDEX idx_pessoas_nome_lower ON pessoas (LOWER(nome));
-SELECT * FROM pessoas WHERE LOWER(nome) = 'vinicius';
+CREATE INDEX IF NOT EXISTS idx_pessoas_nome_lower ON pessoas (LOWER(nome));
+SELECT * FROM pessoas WHERE LOWER(nome) = 'sidney';
 -- Índice funcional suporta filtro case-insensitive.
 ```
 
@@ -104,7 +110,7 @@ SELECT * FROM pessoas WHERE LOWER(nome) = 'vinicius';
 
 ### 1) Índices e WHERE
 
-Por que `EXTRACT(YEAR FROM data_nascimento) = 1990` é ruim para performance?
+Por que `EXTRACT(YEAR FROM dt_nast) = 2000` é ruim para performance?
 
 A) Porque retorna resultado errado.
 B) Porque não pode ser usado em WHERE.
@@ -117,19 +123,19 @@ D) Porque ORDER BY não funciona junto.
 
 ### 2) Índices compostos
 
-Qual consulta pode se beneficiar de `CREATE INDEX idx_salarios_nome_salario (nome, salario)`?
+Qual consulta pode se beneficiar de `CREATE INDEX idx_salarios_depart_salario ON salarios (depart, salario DESC)`?
 
 A)
 
 ```sql
-SELECT nome, salario FROM salarios
-WHERE salario > 5000 ORDER BY nome, salario DESC;
+SELECT depart, salario FROM salarios
+WHERE salario > 900 ORDER BY depart, salario DESC;
 ```
 
 B)
 
 ```sql
-SELECT nome FROM salarios WHERE nome LIKE 'A%';
+SELECT cpf FROM salarios ORDER BY cpf;
 ```
 
 C)
@@ -141,7 +147,7 @@ SELECT salario FROM salarios ORDER BY salario;
 D)
 
 ```sql
-SELECT * FROM salarios WHERE id > 10;
+SELECT * FROM salarios WHERE cpf > 10;
 ```
 
 ✅ **Resposta:** A
@@ -150,35 +156,38 @@ SELECT * FROM salarios WHERE id > 10;
 
 ### 3) Funções no WHERE
 
-Qual é a forma correta de buscar pessoas nascidas em 1990 usando índice?
+Qual é a forma correta de buscar pessoas nascidas em 2000 usando índice?
 
 A)
 
 ```sql
 SELECT * FROM pessoas
-WHERE EXTRACT(YEAR FROM data_nascimento) = 1990;
+WHERE EXTRACT(YEAR FROM dt_nast) = 2000;
 ```
 
 B)
 
 ```sql
 SELECT * FROM pessoas
-WHERE data_nascimento BETWEEN '1990-01-01' AND '1990-12-31';
+WHERE dt_nast BETWEEN '2000-01-01' AND '2000-12-31';
 ```
 
 C)
 
 ```sql
-SELECT * FROM pessoas WHERE ano = 1990;
+SELECT * FROM pessoas WHERE ano = 2000;
 ```
 
 D)
 
 ```sql
-SELECT * FROM pessoas WHERE data_nascimento LIKE '1990%';
+SELECT * FROM pessoas WHERE dt_nast LIKE '2000%';
 ```
 
 ✅ **Resposta:** B
+
+> *Nota:* A traz as mesmas pessoas, mas a função em volta da coluna impede o uso do
+> índice em `dt_nast`.
 
 ---
 
@@ -212,10 +221,10 @@ D) Criar índices automaticamente.
 
 Qual índice permite buscas case-insensitive em nomes?
 
-A) `CREATE INDEX idx_pessoas_nome ON pessoas (nome);`
-B) `CREATE INDEX idx_pessoas_nome_lower ON pessoas (LOWER(nome));`
-C) `CREATE INDEX idx_pessoas_nome_ci ON pessoas (nome COLLATE "C");`
-D) `CREATE INDEX idx_pessoas_nome_upper ON pessoas (UPPER(id));`
+A) `CREATE INDEX IF NOT EXISTS idx_pessoas_nome ON pessoas (nome);`
+B) `CREATE INDEX IF NOT EXISTS idx_pessoas_nome_lower ON pessoas (LOWER(nome));`
+C) `CREATE INDEX IF NOT EXISTS idx_pessoas_nome_ci ON pessoas (nome COLLATE "C");`
+D) `CREATE INDEX IF NOT EXISTS idx_pessoas_nome_upper ON pessoas (UPPER(cpf));`
 
 ✅ **Resposta:** B
 

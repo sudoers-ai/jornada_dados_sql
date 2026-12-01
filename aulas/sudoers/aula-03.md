@@ -14,18 +14,47 @@ Aqui não é só “saber usar UNION/INTERSECT/EXCEPT”, mas **pensar como arqu
 # Aula 3 – Nível Sudoers 🛡️ (Teoria dos Conjuntos e Performance)
 
 Banco: **liga_sudoers**  
-Tabelas: `pessoas`, `pessoas2`, `salarios`, `notas`
+Tabelas: `pessoas`, `salarios`, `pessoas_filial`, `salarios_filial`
 
 ---
 
 ## 🔧 Comandos mostrados (comentados)
 
+Para comparar conjuntos é preciso ter com quem comparar. Crie os dados de uma filial:
+
+```sql
+DROP TABLE IF EXISTS pessoas_filial, salarios_filial;
+
+CREATE TABLE pessoas_filial (
+    cpf BIGINT,
+    nome VARCHAR(100),
+    dt_nast DATE
+);
+
+INSERT INTO pessoas_filial (cpf, nome, dt_nast)
+VALUES
+    (32345678931, 'Anne Frank', '1929-06-12'),
+    (22345678922, 'Edgar Allan Poe', '1849-10-07'),
+    (3234567893, 'Edward VII', '1894-06-23'),
+    (55345678955, 'Ada Lovelace', '1815-12-10');
+
+CREATE TABLE salarios_filial AS
+SELECT cpf, salario FROM salarios;
+
+UPDATE salarios_filial SET salario = 950.00 WHERE cpf = 340008999;
+```
+
+> As tabelas `pessoas_filial` e `salarios_filial` **não vêm com o banco**: elas são criadas aqui, para você
+> praticar sem mexer nas tabelas do curso. O `DROP TABLE` apaga as de uma vez anterior,
+> então dá para refazer este roteiro quantas vezes quiser. Na primeira vez o `psql`
+> avisa `table "pessoas_filial" does not exist, skipping`: é normal.
+
 ### 1) Plano de execução em UNION
 ```sql
 EXPLAIN ANALYZE
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 UNION
-SELECT id FROM pessoas2;
+SELECT cpf FROM pessoas_filial;
 -- Mostra que o PostgreSQL executa cada SELECT separadamente,
 -- depois aplica deduplicação global (custo extra).
 ````
@@ -35,9 +64,9 @@ SELECT id FROM pessoas2;
 ### 2) UNION ALL em bases grandes
 
 ```sql
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 UNION ALL
-SELECT id FROM pessoas2;
+SELECT cpf FROM pessoas_filial;
 -- Muito mais rápido, pois não faz deduplicação.
 -- Em bases grandes, pode reduzir custo de minutos para segundos.
 ```
@@ -47,11 +76,12 @@ SELECT id FROM pessoas2;
 ### 3) INTERSECT em múltiplas colunas
 
 ```sql
-SELECT nome, idade FROM pessoas
+SELECT nome, dt_nast FROM pessoas
 INTERSECT
-SELECT nome, idade FROM pessoas2;
+SELECT nome, dt_nast FROM pessoas_filial;
 -- Comparação feita em pares de colunas.
--- Só retorna se *todas* as colunas baterem.
+-- Só retorna se *todas* as colunas baterem: Edward VII fica de fora, porque a data
+-- dele é diferente na filial.
 ```
 
 ---
@@ -59,10 +89,10 @@ SELECT nome, idade FROM pessoas2;
 ### 4) EXCEPT para auditoria de múltiplas colunas
 
 ```sql
-SELECT id, salario FROM salarios
+SELECT cpf, salario FROM salarios
 EXCEPT
-SELECT id, salario FROM pessoas2;
--- Descobre divergências completas (id + salário).
+SELECT cpf, salario FROM salarios_filial;
+-- Descobre divergências completas (cpf + salário).
 ```
 
 ---
@@ -71,13 +101,13 @@ SELECT id, salario FROM pessoas2;
 
 ```sql
 WITH ativos AS (
-  SELECT id FROM pessoas
+  SELECT cpf FROM pessoas
   UNION ALL
-  SELECT id FROM pessoas2
+  SELECT cpf FROM pessoas_filial
 )
 SELECT * FROM ativos a
 WHERE NOT EXISTS (
-  SELECT 1 FROM salarios s WHERE s.id = a.id
+  SELECT 1 FROM salarios s WHERE s.cpf = a.cpf
 );
 -- Mistura UNION ALL (rápido) + EXISTS (eficiente para verificar ausência).
 ```
@@ -88,14 +118,15 @@ WHERE NOT EXISTS (
 
 ```sql
 -- Versão com EXCEPT
-SELECT id FROM pessoas
+SELECT cpf FROM pessoas
 EXCEPT
-SELECT id FROM salarios;
+SELECT cpf FROM salarios;
 
 -- Versão reescrita (geralmente mais rápida em bases grandes)
-SELECT p.id
+SELECT p.cpf
 FROM pessoas p
-WHERE NOT EXISTS (SELECT 1 FROM salarios s WHERE s.id = p.id);
+WHERE NOT EXISTS (SELECT 1 FROM salarios s WHERE s.cpf = p.cpf);
+-- Atenção: o EXCEPT elimina repetidos, o NOT EXISTS não.
 ```
 
 ---
@@ -133,14 +164,14 @@ D) Quando há ORDER BY no final.
 O que retorna?
 
 ```sql
-SELECT nome, idade FROM pessoas
+SELECT nome, dt_nast FROM pessoas
 INTERSECT
-SELECT nome, idade FROM pessoas2;
+SELECT nome, dt_nast FROM pessoas_filial;
 ```
 
 A) Apenas nomes iguais.
-B) Apenas idades iguais.
-C) Pares (nome, idade) que aparecem em ambas as tabelas.
+B) Apenas datas de nascimento iguais.
+C) Pares (nome, dt_nast) que aparecem em ambas as tabelas.
 D) Todos os nomes de pessoas.
 
 ✅ **Resposta:** C
@@ -149,33 +180,33 @@ D) Todos os nomes de pessoas.
 
 ### 4) Auditoria com EXCEPT
 
-Qual consulta identifica divergências completas entre `id` e `salario`?
+Qual consulta identifica divergências completas de `cpf` e `salario` entre `salarios` e `salarios_filial`?
 
 A)
 
 ```sql
-SELECT id FROM salarios
-EXCEPT SELECT id FROM pessoas2;
+SELECT cpf FROM salarios
+EXCEPT SELECT cpf FROM salarios_filial;
 ```
 
 B)
 
 ```sql
-SELECT id, salario FROM salarios
-EXCEPT SELECT id, salario FROM pessoas2;
+SELECT cpf, salario FROM salarios
+EXCEPT SELECT cpf, salario FROM salarios_filial;
 ```
 
 C)
 
 ```sql
 SELECT salario FROM salarios
-EXCEPT SELECT salario FROM pessoas2;
+EXCEPT SELECT salario FROM salarios_filial;
 ```
 
 D)
 
 ```sql
-SELECT * FROM salarios FULL JOIN pessoas2;
+SELECT * FROM salarios FULL JOIN salarios_filial;
 ```
 
 ✅ **Resposta:** B
