@@ -202,8 +202,12 @@ Em poucos passos, você terá o banco **PostgreSQL** rodando localmente com tabe
 <a id="como-comecar"></a>
 ## 🚀 Como começar
 
+Digite uma linha de cada vez:
+
 ```bash
 # 1. Clone este repositório
+mkdir -p ~/jornada
+cd ~/jornada
 git clone https://github.com/sudoers-ai/jornada_dados_sql
 cd jornada_dados_sql
 
@@ -219,6 +223,8 @@ make conferir e=0
 # 5. Pare o container quando não quiser mais usar (os dados ficam guardados)
 make derruba
 ```
+
+É a mesma pasta do botão **Instalar**, então a Jornada reconhece a cópia. Se ela já estiver aberta, recarregue a página.
 
 Sem `make`? Veja o comando equivalente de cada um em [Comandos](./docs/comandos.md).
 
@@ -264,6 +270,8 @@ make subir
 
 > Prefere recomeçar com o banco novo? `make limpar` **apaga o banco** e tudo que você
 > criou nele; o `make subir` seguinte cria outro, com as tabelas do curso.
+
+Já baixou em outra pasta? Mova a pasta do curso para `~/jornada` e recarregue a página.
 
 ---
 
