@@ -271,7 +271,7 @@ make subir
 > Prefere recomeçar com o banco novo? `make limpar` **apaga o banco** e tudo que você
 > criou nele; o `make subir` seguinte cria outro, com as tabelas do curso.
 
-Já baixou em outra pasta e ainda não clicou em **Instalar**? Mova a pasta do curso para `~/jornada` e recarregue a página. Se já clicou, peça ajuda na Recepção da Liga antes de mover.
+Já baixou em outra pasta e ainda não clicou em **Instalar**? No terminal, crie a pasta com `mkdir -p ~/jornada`, mova o curso com `mv ~/jornada_dados_sql ~/jornada/` (se você baixou em outro lugar, troque `~/jornada_dados_sql` por ele) e recarregue a página. Se já clicou, peça ajuda na Recepção da Liga antes de mover.
 
 ---
 
