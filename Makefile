@@ -36,7 +36,7 @@ verificar:   ## confere Docker, porta e memoria ANTES de subir
 
 subir:       ## sobe o banco e espera ele ficar pronto
 	@. scripts/comum.sh && docker_ok && $(DC) up -d
-	@bash scripts/esperar.sh
+	@bash scripts/esperar.sh subindo
 	@echo ""
 	@echo "  Banco no ar."
 	@echo "  Primeira vez? Comece em aulas/junior/aula-01.md"
@@ -66,7 +66,7 @@ logs:        ## mostra as ultimas linhas do log do banco
 
 consertar:   ## recria o container (NAO apaga os dados)
 	@. scripts/comum.sh && docker_ok && $(DC) up -d --force-recreate
-	@bash scripts/esperar.sh
+	@bash scripts/esperar.sh subindo
 
 diagnostico: ## junta tudo que o instrutor precisa para te ajudar
 	@bash scripts/diagnostico.sh

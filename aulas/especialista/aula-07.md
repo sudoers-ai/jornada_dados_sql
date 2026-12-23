@@ -175,8 +175,8 @@ make conferir e=7 n=especialista
 Aula 7, Especialista  aulas/especialista/aula-07.md
 
 ✅ a transação processou o pedido 1
-✅ os pedidos de 2025 foram reajustados
-✅ o estoque desceu com a soma das vendas
+✅ os pedidos de 2025 foram reajustados, e o pedido 1 continua em 100
+✅ o estoque desceu com a soma das vendas, cada produto com as suas
 ✅ João, sem compras recentes, está inativo, e Maria continua ativa
 
 Tudo certo. Marque a aula: make feito e=7 n=especialista

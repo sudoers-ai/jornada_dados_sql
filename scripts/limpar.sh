@@ -7,9 +7,9 @@
 #   make limpar SIM=1      sem perguntar (para scripts)
 # ==========================================================================
 set -uo pipefail
-cd "$(dirname "$0")/.."
-V="\033[92m"; R="\033[91m"; N="\033[1m"; F="\033[0m"
+cd "$(dirname "$0")/.." && . scripts/comum.sh
 PERFIS=""
+docker_ok || exit 1   # sem Docker, as listas viriam vazias e pareceria nao haver nada
 
 projeto=$(docker compose config 2>/dev/null | sed -n 's/^name: *//p' | head -1)
 if [ -z "$projeto" ]; then
