@@ -107,8 +107,8 @@ make conferir e=7 n=junior
 ```text
 Aula 7, Júnior  aulas/junior/aula-07.md
 
-✅ o cliente 1 está com 30 anos
-✅ o cliente 2 se chama Maria Souza
+✅ o cliente 1, e só ele, está com 30 anos
+✅ o cliente 2, e só ele, se chama Maria Souza
 ✅ o cliente 3 mudou de nome e de email
 
 Tudo certo. Marque a aula: make feito e=7 n=junior

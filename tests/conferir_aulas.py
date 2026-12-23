@@ -9,7 +9,13 @@ cada aula de cada nivel:
     2. depois so do primeiro bloco da aula: mostra quais itens ja passam (so
        deve acontecer com item que confere a propria preparacao);
     3. depois da aula inteira, uma e duas vezes: tudo ✅;
-    4. o titulo citado em cada ❌ tem que existir no roteiro.
+    4. o titulo citado em cada ❌ tem que existir no roteiro;
+    5. a saida do conferir mostrada no roteiro tem que ser a de verdade;
+    6. quem esquece o WHERE de um UPDATE ou DELETE tem que receber ❌, tambem quando
+       o WHERE e o que liga duas tabelas ou o que fica dentro de uma CTE.
+
+No fim, sem Docker e sem banco, o make tem que explicar em portugues o que fazer; e, se
+o banco morrer enquanto sobe, tem que mandar ver o make logs.
 
 Uso:  python3 tests/conferir_aulas.py
 """
@@ -45,6 +51,18 @@ def script(nome, *args):
 def novo():
     r.psql("postgres", "DROP DATABASE IF EXISTS liga_sudoers WITH (FORCE)")
     r.psql("postgres", "CREATE DATABASE liga_sudoers TEMPLATE modelo")
+
+
+def linhas(t):
+    return [" ".join(l.split()) for l in t.splitlines() if l.strip()]
+
+
+def sem_where(sql):
+    """O mesmo UPDATE/DELETE simples sem o WHERE; None se o bloco nao for desse tipo."""
+    if not re.match(r"(UPDATE|DELETE)\b", sql) or re.search(r"\b(USING|LIMIT)\b|^FROM", sql, re.M):
+        return None
+    novo_sql = re.sub(r"\nWHERE[^;]*;", ";", sql, count=1)
+    return novo_sql if novo_sql != sql else None
 
 
 def exigir(cond, texto):
@@ -101,6 +119,32 @@ def main():
                     r.executar("liga_sudoers", blocos + respostas)
                     c, s = script("conferir", str(e), n)
                     exigir(c == 0 and "❌" not in s, f"{n} aula {e} feita {vez}x: {s}")
+                mostrada = re.search(rf"```text\n(\s*Aula {e}, .*?)```", md.read_text(encoding="utf-8"), re.S)
+                exigir(mostrada and linhas(mostrada[1]) == linhas(s),
+                       f"{n} aula {e}: a saida do conferir no roteiro nao e a de verdade: {s}")
+                for i, b in enumerate(blocos):
+                    errado = sem_where(b["sql"]) if deixa else None
+                    if errado:
+                        novo()
+                        r.executar("liga_sudoers", blocos[:i] + [dict(b, sql=errado)] + blocos[i + 1:])
+                        c, s = script("conferir", str(e), n)
+                        exigir(c == 1 and "Esqueceu o WHERE" in s,
+                               f"{n} aula {e}: aprova quem esqueceu o WHERE da linha {b['linha']}")
+        # a particao que a aula manda apagar
+        novo()
+        blocos, _ = r.ler(RAIZ / "aulas/especialista/aula-08.md")
+        r.executar("liga_sudoers", [b for b in blocos if "DROP TABLE logs_2023;" not in b["sql"]])
+        c, s = script("conferir", "8", "especialista")
+        exigir(c == 1, "especialista aula 8: aprova quem nao apagou a particao logs_2023")
+        # WHERE que o sem_where() nao alcanca: o do UPDATE ... FROM e o de dentro da CTE
+        blocos, _ = r.ler(RAIZ / "aulas/especialista/aula-07.md")
+        for trecho in ("\nWHERE e.produto_id = v.produto_id", "\n    WHERE status = 'PENDENTE'"):
+            exigir(sum(trecho in b["sql"] for b in blocos) == 1, f"especialista aula 7: sumiu o trecho {trecho!r}")
+            novo()
+            r.executar("liga_sudoers", [dict(b, sql=b["sql"].replace(trecho, "")) for b in blocos])
+            c, s = script("conferir", "7", "especialista")
+            exigir(c == 1 and s.count("❌") == 1 and "Esqueceu o WHERE" in s,
+                   f"especialista aula 7: aprova quem esqueceu {trecho.strip()}: {s}")
         # dados do curso alterados
         novo()
         r.psql("liga_sudoers", "UPDATE salarios SET salario = 1 WHERE depart = 'RH'; DROP TABLE pares;")
@@ -143,6 +187,32 @@ def main():
     exigir(c == 1 and "fora do ar" in s, f"conferir com o banco fora do ar: {c} {s}")
     c, s = script("status")
     exigir(c == 0 and "fora do ar" in s and "make subir" in s, f"status com o banco fora do ar: {c} {s}")
+    morto = f"{r.NOME}_morto"
+    for caso, inicio, comando in (
+            # ja estava morto quando o make subir comecou a esperar (DC=true: nao chama o compose)
+            ("make subir", ["--entrypoint", "false", r.IMAGEM], ["make", "subir", "DC=true"]),
+            # morre no meio da espera
+            ("a espera", ["--health-cmd", "false", "--health-interval", "1s", "--health-retries", "100",
+                          "--entrypoint", "sleep", r.IMAGEM, "6"], ["bash", "scripts/conferir.sh", "0"])):
+        r.docker("run", "-d", "--name", morto, "--network", "none", *inicio)
+        try:
+            p = subprocess.run(comando, cwd=RAIZ, env=dict(AMBIENTE, CONTAINER=morto), capture_output=True, text=True)
+            s = semcor(p.stdout + p.stderr)
+            exigir(p.returncode and "make logs" in s and "make subir" not in s,
+                   f"banco que morre ({caso}) nao manda ver o make logs: {s}")
+        finally:
+            r.docker("rm", "-f", morto)
+    for alvo, extra, frase in (("subir", {"DOCKER_HOST": "unix:///nao/existe"}, "O Docker não está respondendo"),
+                               ("psql", {"DOCKER_HOST": "unix:///nao/existe"}, "O Docker não está respondendo"),
+                               ("psql", {}, "Rode: make subir"),
+                               ("limpar", {"DOCKER_HOST": "unix:///nao/existe"}, "O Docker não está respondendo")):
+        p = subprocess.run(["make", alvo], cwd=RAIZ, env=dict(AMBIENTE, **extra), capture_output=True, text=True)
+        exigir(p.returncode and frase in p.stdout, f"make {alvo} nao explica o que fazer: {p.stdout}{p.stderr}")
+    for arquivo, errado in (("README.md", "`!` → Fatorial"), ("aulas/junior/aula-03.md", "no MySQL não é suportado"),
+                            ("aulas/junior/aula-03.md", "não é implementado no MySQL")):
+        exigir(errado not in (RAIZ / arquivo).read_text(encoding="utf-8"), f"{arquivo}: erro de fato: {errado}")
+    titulos = re.findall(r"^## .*$", (RAIZ / "README.md").read_text(encoding="utf-8"), re.M)
+    exigir(len(titulos) == len(set(titulos)), "README.md: secao repetida")
     print(f"\n{total} itens conferidos nas 40 aulas; {len(problemas)} problema(s).")
     sys.exit(1 if problemas else 0)
 

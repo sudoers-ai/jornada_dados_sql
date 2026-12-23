@@ -242,7 +242,7 @@ LIMIT 3;
 * `AND` e `OR` combinam várias condições (use parênteses se tiver mais de uma mistura).
 * `LIKE 'A%'` busca prefixo; `'%A%'` busca substring.
 * `ORDER BY` define como os resultados aparecem; `ASC` é padrão, `DESC` inverte.
-* `LIMIT` é útil para mostrar amostras (ex.: top 5, 10%).
+* `LIMIT` é útil para mostrar amostras (ex.: as 5 primeiras linhas).
 
 ---
 

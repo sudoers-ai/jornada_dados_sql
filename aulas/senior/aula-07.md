@@ -169,7 +169,7 @@ make conferir e=7 n=senior
 ```text
 Aula 7, Sênior  aulas/senior/aula-07.md
 
-✅ os emails vieram da tabela atualizacoes
+✅ os emails vieram da tabela atualizacoes, e o de Ana não mudou
 ✅ cada cliente tem a sua faixa etária
 ✅ os eletrônicos subiram de preço, e os móveis não
 ✅ só o pedido 1 está como ENTREGUE

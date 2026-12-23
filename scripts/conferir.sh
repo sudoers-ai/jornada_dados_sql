@@ -75,6 +75,7 @@ echo
 if [ "$erros" -gt 0 ]; then
   echo -e "  ${R}$erros item(ns) para resolver.${F} Siga o que está entre parênteses e confira de novo."
   [ "$e" -ge 6 ] && echo -e "  ${C}Já fez outra aula depois desta? As aulas 6 a 8 recriam as mesmas tabelas: veja docs/faq.md${F}"
+  [ "$e" -ge 7 ] && echo -e "  ${C}Esqueceu o WHERE num UPDATE ou DELETE? Volte ao bloco que cria as tabelas, no começo do roteiro, e refaça a partir dele.${F}"
   echo; exit 1
 fi
 if [ "$e" = 0 ]; then echo -e "  ${V}Tudo certo.${F} Onde continuar: ${N}make status${F}"

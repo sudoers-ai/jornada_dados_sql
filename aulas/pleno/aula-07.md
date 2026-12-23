@@ -143,9 +143,9 @@ Aula 7, Pleno  aulas/pleno/aula-07.md
 
 ✅ a cliente 2 mudou de nome e de email
 ✅ Carlos, com mais de 40 anos, está inativo
-✅ Ana, que faz aniversário em janeiro, ficou um ano mais velha
+✅ Ana, que faz aniversário em janeiro, ficou um ano mais velha, e só ela
 ✅ os eletrônicos subiram de preço, e a papelaria não
-✅ os nomes dos clientes ativos estão em maiúsculas
+✅ só os nomes dos clientes ativos estão em maiúsculas
 
 Tudo certo. Marque a aula: make feito e=7 n=pleno
 ```
