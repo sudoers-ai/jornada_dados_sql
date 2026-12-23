@@ -35,7 +35,7 @@ verificar:   ## confere Docker, porta e memoria ANTES de subir
 	@bash scripts/verificar.sh
 
 subir:       ## sobe o banco e espera ele ficar pronto
-	$(DC) up -d
+	@. scripts/comum.sh && docker_ok && $(DC) up -d
 	@bash scripts/esperar.sh
 	@echo ""
 	@echo "  Banco no ar."
@@ -56,7 +56,7 @@ desmarcar:   ## desfaz a marca de uma aula (make desmarcar e=6 n=junior)
 	@bash scripts/feito.sh desmarcar "$(e)" "$(n)"
 
 derruba:     ## para o container (MANTEM os dados e as marcas)
-	$(DC) down
+	@. scripts/comum.sh && docker_ok && $(DC) down
 
 limpar:      ## para tudo e APAGA o banco (as marcas das aulas continuam)
 	@SIM=$(SIM) bash scripts/limpar.sh
@@ -65,11 +65,11 @@ logs:        ## mostra as ultimas linhas do log do banco
 	$(DC) logs --tail 80 postgres_liga_sudoers
 
 consertar:   ## recria o container (NAO apaga os dados)
-	$(DC) up -d --force-recreate
+	@. scripts/comum.sh && docker_ok && $(DC) up -d --force-recreate
 	@bash scripts/esperar.sh
 
 diagnostico: ## junta tudo que o instrutor precisa para te ajudar
 	@bash scripts/diagnostico.sh
 
 psql:        ## abre o psql no banco do curso (saia com \q)
-	@docker exec -it -e INPUTRC=/infra/inputrc $(CONTAINER) psql -P pager=off -U sudoers -d liga_sudoers
+	@bash scripts/esperar.sh && docker exec -it -e INPUTRC=/infra/inputrc $(CONTAINER) psql -P pager=off -U sudoers -d liga_sudoers

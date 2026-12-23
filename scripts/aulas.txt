@@ -11,8 +11,8 @@ junior|6|deixa|clientes tem Maria Silva|SELECT count(*) > 0 FROM clientes WHERE 
 junior|6|deixa|clientes tem João, Ana e Pedro|SELECT count(DISTINCT nome) = 3 FROM clientes WHERE nome IN ('João Souza','Ana Costa','Pedro Lima')|Inserindo múltiplos registros
 junior|6|deixa|clientes tem Lucas Rocha, com id automático|SELECT count(*) > 0 FROM clientes WHERE nome = 'Lucas Rocha' AND id IS NOT NULL|Inserindo em todas as colunas
 junior|6|deixa|clientes_backup tem só quem passa de 30 anos|SELECT count(*) > 0 AND min(idade) > 30 FROM clientes_backup|Inserindo a partir de SELECT
-junior|7|deixa|o cliente 1 está com 30 anos|SELECT idade = 30 FROM clientes WHERE id = 1|Atualizando a idade de um cliente:
-junior|7|deixa|o cliente 2 se chama Maria Souza|SELECT nome = 'Maria Souza' FROM clientes WHERE id = 2|Atualizando uma única coluna
+junior|7|deixa|o cliente 1, e só ele, está com 30 anos|SELECT count(*) FILTER (WHERE id = 1 AND idade = 30) = 1 AND count(*) FILTER (WHERE id <> 1 AND idade = 30) = 0 FROM clientes|Atualizando a idade de um cliente:
+junior|7|deixa|o cliente 2, e só ele, se chama Maria Souza|SELECT count(*) FILTER (WHERE id = 2 AND nome = 'Maria Souza') = 1 AND count(*) FILTER (WHERE id <> 2 AND nome = 'Maria Souza') = 0 FROM clientes|Atualizando uma única coluna
 junior|7|deixa|o cliente 3 mudou de nome e de email|SELECT nome = 'João Pedro' AND email = 'joao.pedro@email.com' FROM clientes WHERE id = 3|Atualizando múltiplas colunas
 junior|8|deixa|o cliente 1 foi removido, e só ele entre os ativos|SELECT count(*) FILTER (WHERE id = 1) = 0 AND count(*) FILTER (WHERE id IN (2,4)) = 2 FROM clientes|Removendo um cliente específico
 junior|8|deixa|não sobrou cliente inativo|SELECT count(*) > 0 AND bool_and(ativo) FROM clientes|Removendo com base em condições
@@ -27,9 +27,9 @@ pleno|6|deixa|Paulo entrou com nome e email ajustados por função|SELECT count(
 pleno|6|deixa|o cliente 1 foi atualizado pelo UPSERT|SELECT nome = 'Novo Nome' AND email = 'novo@email.com' FROM clientes WHERE id = 1|Inserindo com conflito (UPSERT)
 pleno|7|deixa|a cliente 2 mudou de nome e de email|SELECT upper(nome) = 'MARIA SOUZA' AND email = 'maria.souza@email.com' FROM clientes WHERE id = 2|Atualizando várias colunas
 pleno|7|deixa|Carlos, com mais de 40 anos, está inativo|SELECT NOT ativo FROM clientes WHERE id = 1|Atualizações condicionais
-pleno|7|deixa|Ana, que faz aniversário em janeiro, ficou um ano mais velha|SELECT idade > 25 FROM clientes WHERE id = 3|Atualizando com expressões
+pleno|7|deixa|Ana, que faz aniversário em janeiro, ficou um ano mais velha, e só ela|SELECT count(*) FILTER (WHERE id = 3 AND idade > 25) = 1 AND count(*) FILTER (WHERE (id = 1 AND idade = 45) OR (id = 4 AND idade = 52)) = 2 FROM clientes|Atualizando com expressões
 pleno|7|deixa|os eletrônicos subiram de preço, e a papelaria não|SELECT count(*) FILTER (WHERE id = 1 AND preco > 3500) = 1 AND count(*) FILTER (WHERE id = 3 AND preco = 15) = 1 FROM produtos|Usando operadores no UPDATE
-pleno|7|deixa|os nomes dos clientes ativos estão em maiúsculas|SELECT bool_and(nome = upper(nome)) FROM clientes WHERE ativo|Usando funções
+pleno|7|deixa|só os nomes dos clientes ativos estão em maiúsculas|SELECT bool_and(nome = upper(nome)) FILTER (WHERE ativo) AND count(*) FILTER (WHERE id = 4 AND nome <> upper(nome)) = 1 FROM clientes|Usando funções
 pleno|8|deixa|João, inativo e com mais de 40 anos, foi removido|SELECT count(*) FILTER (WHERE nome = 'João Souza') = 0 AND count(*) FILTER (WHERE nome = 'Pedro Lima') = 1 FROM clientes|Removendo com múltiplas condições
 pleno|8|deixa|só sobraram os pedidos 1, 3 e 5|SELECT string_agg(id::text, ',' ORDER BY id) = '1,3,5' FROM pedidos|Removendo com operadores relacionais
 pleno|8|deixa|Lucas, que não tem pedido, foi removido|SELECT count(*) FILTER (WHERE nome = 'Lucas Rocha') = 0 AND count(*) > 0 FROM clientes|Remoção baseada em outra tabela (subconsulta)
@@ -44,7 +44,7 @@ senior|6|deixa|a importação pelo psql trouxe Elisa|SELECT count(*) = 1 FROM cl
 senior|6|deixa|a transação gravou os dois pedidos|SELECT count(DISTINCT cliente_id) = 2 FROM pedidos|Inserções dentro de transações
 senior|6|deixa|o INSERT com RETURNING gravou mais um cliente|SELECT count(*) > 0 FROM clientes WHERE email NOT IN ('joao@email.com','carla@email.com','paulo@email.com','bruno@email.com','daniela@email.com','elisa@email.com','igor@email.com','lia@email.com')|Inserindo com retorno de valores
 senior|6|deixa|o lote trouxe Igor e Lia, sem duplicar Carla|SELECT count(*) FILTER (WHERE email IN ('igor@email.com','lia@email.com')) = 2 AND count(*) FILTER (WHERE email = 'carla@email.com') = 1 FROM clientes|Exemplo prático de carga massiva
-senior|7|deixa|os emails vieram da tabela atualizacoes|SELECT count(*) = 2 FROM clientes c JOIN atualizacoes a ON a.id_cliente = c.id AND a.novo_email = c.email|Atualizando com subconsulta
+senior|7|deixa|os emails vieram da tabela atualizacoes, e o de Ana não mudou|SELECT count(*) = 2 AND (SELECT email = 'ana@email.com' FROM clientes WHERE id = 2) FROM clientes c JOIN atualizacoes a ON a.id_cliente = c.id AND a.novo_email = c.email|Atualizando com subconsulta
 senior|7|deixa|cada cliente tem a sua faixa etária|SELECT string_agg(categoria, ',' ORDER BY id) = 'Jovem,Adulto,Sênior' FROM clientes|Atualizando com CASE
 senior|7|deixa|os eletrônicos subiram de preço, e os móveis não|SELECT count(*) FILTER (WHERE id = 1 AND preco > 3000) = 1 AND count(*) FILTER (WHERE id = 3 AND preco = 480) = 1 FROM produtos|Atualização com CTE (Common Table Expression)
 senior|7|deixa|só o pedido 1 está como ENTREGUE|SELECT string_agg(id::text, ',') = '1' FROM pedidos WHERE status = 'ENTREGUE'|Atualizando com JOIN (dependendo do SGBD)
@@ -64,9 +64,9 @@ especialista|6|deixa|a venda caiu na partição vendas_2025|SELECT count(*) > 0 
 especialista|7|deixa|a transação processou o pedido 1|SELECT status = 'PROCESSADO' FROM pedidos WHERE id = 1|Atualizações em transações
 especialista|7|deixa|os pedidos de 2025 foram reajustados|SELECT min(valor) > 200 AND max(valor) > 300 FROM pedidos WHERE id IN (2,3)|Atualização com CTE em massa
 especialista|7|deixa|o estoque desceu com a soma das vendas|SELECT count(*) FILTER (WHERE produto_id = 10 AND quantidade < 50 AND mod(50 - quantidade, 5) = 0) = 1 AND count(*) FILTER (WHERE produto_id = 20 AND quantidade < 80) = 1 FROM estoque|Atualizações complexas com múltiplas tabelas
-especialista|7|deixa|João, sem compras recentes, está inativo|SELECT NOT ativo FROM clientes WHERE id = 2|Atualizações agendadas
+especialista|7|deixa|João, sem compras recentes, está inativo, e Maria continua ativa|SELECT count(*) FILTER (WHERE id = 2 AND NOT ativo) = 1 AND count(*) FILTER (WHERE id = 1 AND ativo) = 1 FROM clientes|Atualizações agendadas
 especialista|8|deixa|a transação removeu o cliente 1 e os pedidos dele|SELECT (SELECT count(*) FROM clientes WHERE id = 1) = 0 AND (SELECT count(*) FROM clientes) > 0 AND (SELECT count(*) FROM pedidos WHERE cliente_id = 1) = 0|Remoções com transações
-especialista|8|deixa|os logs anteriores a 2024 saíram|SELECT count(*) > 0 AND min(data_registro) >= '2024-01-01' FROM logs|Estratégias para grandes volumes
+especialista|8|deixa|os logs anteriores a 2024 saíram, e a partição logs_2023 também|SELECT count(*) > 0 AND min(data_registro) >= '2024-01-01' AND to_regclass('logs_2023') IS NULL FROM logs|Estratégias para grandes volumes
 especialista|8|deixa|staging_clientes foi esvaziada pelo TRUNCATE|SELECT count(*) = 0 FROM staging_clientes|Estratégias para grandes volumes
 especialista|8|deixa|o pedido 3 foi removido pela CTE|SELECT count(*) FILTER (WHERE id = 3) = 0 AND count(*) FILTER (WHERE id = 2) = 1 FROM pedidos|Remoções com CTEs para maior clareza
 sudoers|1|usa|pessoas salarios||
@@ -90,5 +90,5 @@ sudoers|5|deixa|o índice composto em salarios existe|SELECT count(*) = 1 FROM p
 sudoers|5|deixa|o índice funcional em LOWER(nome) existe|SELECT count(*) = 1 FROM pg_indexes WHERE indexname = 'idx_pessoas_nome_lower'|6) Reescrevendo consultas pesadas
 sudoers|6|deixa|o gatilho registrou o INSERT de Maria|SELECT count(*) > 0 FROM clientes_audit a JOIN clientes c ON c.id = a.cliente_id WHERE c.nome = 'Maria Silva' AND a.acao = 'INSERT'|Auditoria e Linhagem
 sudoers|6|deixa|o MERGE inseriu Ana sem duplicar Maria|SELECT count(*) FILTER (WHERE email = 'ana@email.com') = 1 AND count(*) FILTER (WHERE email = 'maria@email.com') >= 1 FROM clientes|Idempotência e confiabilidade
-sudoers|7|deixa|o email da cliente 1 mudou e foi auditado|SELECT count(*) > 0 FROM clientes_audit a JOIN clientes c ON c.id = a.cliente_id WHERE c.email = 'maria.silva@email.com' AND a.coluna_modificada = 'email'|Auditoria e compliance
-sudoers|8|deixa|a cliente 1 foi removida, e a remoção foi auditada|SELECT (SELECT count(*) FROM clientes WHERE id = 1) = 0 AND (SELECT count(*) FROM clientes_audit WHERE cliente_id = 1 AND acao = 'DELETE') > 0|Auditoria e rastreabilidade
+sudoers|7|deixa|só o email da cliente 1 mudou, e foi auditado|SELECT count(*) > 0 AND (SELECT email = 'ana@email.com' FROM clientes WHERE id = 2) FROM clientes_audit a JOIN clientes c ON c.id = a.cliente_id WHERE c.email = 'maria.silva@email.com' AND a.coluna_modificada = 'email'|Auditoria e compliance
+sudoers|8|deixa|só a cliente 1 foi removida, e a remoção foi auditada|SELECT (SELECT count(*) FROM clientes WHERE id = 1) = 0 AND (SELECT count(*) FROM clientes WHERE id = 2) = 1 AND (SELECT count(*) FROM clientes_audit WHERE cliente_id = 1 AND acao = 'DELETE') > 0|Auditoria e rastreabilidade

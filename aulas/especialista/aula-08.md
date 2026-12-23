@@ -158,7 +158,7 @@ make conferir e=8 n=especialista
 Aula 8, Especialista  aulas/especialista/aula-08.md
 
 ✅ a transação removeu o cliente 1 e os pedidos dele
-✅ os logs anteriores a 2024 saíram
+✅ os logs anteriores a 2024 saíram, e a partição logs_2023 também
 ✅ staging_clientes foi esvaziada pelo TRUNCATE
 ✅ o pedido 3 foi removido pela CTE
 

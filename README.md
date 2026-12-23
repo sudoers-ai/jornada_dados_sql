@@ -45,10 +45,6 @@ A linguagem SQL é dividida em **subconjuntos**, de acordo com as operações qu
 
 Dentro dos **SGBDs**, existe um grande conjunto de **operadores embutidos**, que permitem realizar cálculos, manipulação de texto, comparações e operações lógicas diretamente nas queries.
 
-## 🧮 Operadores em SQL
-
-Dentro dos **SGBDs**, existe um grande conjunto de **operadores embutidos**, que permitem realizar cálculos, manipulação de texto, comparações e operações lógicas diretamente nas queries.
-
 ### 🔢 Operadores Numéricos
 - `+` → Soma  
 - `-` → Subtração  
@@ -58,7 +54,7 @@ Dentro dos **SGBDs**, existe um grande conjunto de **operadores embutidos**, que
 - `^` → Exponencial  
 - `|/` → Raiz quadrada  
 - `||/` → Raiz cúbica  
-- `!` → Fatorial  
+- `factorial(n)` → Fatorial (é uma função; o operador `!` saiu na versão 14 do PostgreSQL)  
 
 ### 🔐 Operadores Lógicos
 - `AND` → Retorna verdadeiro se ambas as condições forem verdadeiras.  
@@ -81,7 +77,7 @@ Dentro dos **SGBDs**, existe um grande conjunto de **operadores embutidos**, que
 
 ### 🔤 Operadores de String
 - `||` → Concatenação de strings (PostgreSQL).  
-- `CONCAT(str1, str2)` → Concatenação de strings (MySQL).  
+- `CONCAT(str1, str2)` → Concatenação de strings (MySQL e PostgreSQL).  
 - `LIKE` → Busca padrões dentro de uma string.  
 - `SIMILAR TO` → Busca padrões com expressões regulares.  
 

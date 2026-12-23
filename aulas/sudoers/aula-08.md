@@ -146,7 +146,7 @@ make conferir e=8 n=sudoers
 ```text
 Aula 8, Sudoers  aulas/sudoers/aula-08.md
 
-✅ a cliente 1 foi removida, e a remoção foi auditada
+✅ só a cliente 1 foi removida, e a remoção foi auditada
 
 Tudo certo. Marque a aula: make feito e=8 n=sudoers
 ```

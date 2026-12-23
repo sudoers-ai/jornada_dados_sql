@@ -71,7 +71,7 @@ SELECT ...
 * Retorna apenas os registros que aparecem em **ambos os SELECTs**.
 * Remove duplicados por padrão.
 * `ALL` mantém repetições.
-* Obs.: no PostgreSQL funciona nativamente; no MySQL não é suportado.
+* Obs.: no PostgreSQL funciona nativamente; no MySQL, só a partir da versão 8.0.31.
 
 ---
 
@@ -86,7 +86,7 @@ SELECT ...
 * Retorna as linhas que estão no SELECT da esquerda **mas não no da direita**.
 * Remove duplicados por padrão.
 * Com `ALL`, considera multiplicidade (aparece `max(m-n,0)` vezes).
-* Obs.: não é implementado no MySQL.
+* Obs.: no MySQL, só a partir da versão 8.0.31.
 
 ---
 

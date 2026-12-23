@@ -152,7 +152,7 @@ make conferir e=7 n=sudoers
 ```text
 Aula 7, Sudoers  aulas/sudoers/aula-07.md
 
-✅ o email da cliente 1 mudou e foi auditado
+✅ só o email da cliente 1 mudou, e foi auditado
 
 Tudo certo. Marque a aula: make feito e=7 n=sudoers
 ```
